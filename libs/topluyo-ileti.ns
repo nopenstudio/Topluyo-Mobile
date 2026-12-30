@@ -1,0 +1,33 @@
+Fiil oluştur maskele: Yazı Değer, Yazı Anahtar {
+    Anahtar = "" ise { Değer tut. }
+    (Değer, Anahtar, "[GIZLI]" >> Metin'deki değiştir) tut.
+}
+
+Fiil oluştur komut: Yazı Yol, Yazı Veri {
+    Yol Json: Yol >> JSON'daki yazı.
+    ("{\"api\":" + Yol Json + ",\"data\":" + Veri + "}") tut. // @wire
+}
+
+Fiil oluştur toplu istek: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Yazı Komutlar {
+    Anahtar = "" ise { [0, "", ""] tut. }
+    İstek: Ağ Kolu, "POST", Adres + "/!apis" >> HTTP'deki istek.
+    İstek, "Authorization", "Bearer " + Anahtar >> HTTP'deki başlık yaz.
+    İstek, "Content-Type", "application/json" >> HTTP'deki başlık yaz.
+    İstek, Komutlar >> HTTP'deki gövde yaz.
+    Yanıt: İstek >> HTTP'deki gönder.
+    Kod: Yanıt >> HTTP'deki durum.
+    Gövde: "".
+    Süre: "".
+    Kod = 200 ise {
+        Ham: Yanıt >> HTTP'deki gövde.
+        Gövde: Ham, Anahtar, "[GIZLI]" >> Metin'deki değiştir.
+    }
+    Kod = 429 ise {
+        Ham Süre: Yanıt, "Retry-After" >> HTTP'deki başlık.
+        Süre: Ham Süre, Anahtar, "[GIZLI]" >> Metin'deki değiştir.
+    }
+    Yanıt >> HTTP'deki kapat.
+    İstek >> HTTP'deki kapat.
+    [Kod, Gövde, Süre] tut.
+}
+

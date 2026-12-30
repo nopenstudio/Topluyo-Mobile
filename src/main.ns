@@ -1,0 +1,87 @@
+kat "arayüz".
+kat "topluyoönizleme".
+
+Pencere oluştur Topluyo: {
+    Uygulama Paleti: arayüz renkleri.
+    Uygulama Paleti >> renk düzeni.
+    Metin oluştur Marka Adı: { "◡  Topluyo" >> metin. }
+
+    Sütun oluştur Giriş Ekranı: {
+        220 >> yükselt.
+        Metin oluştur Giriş Başlığı: { "Topluyo cihaz anahtarıyla bağlan" >> metin. }
+        Şifre Girişi oluştur Oturum Anahtarı: { "Oturum anahtarı" >> metin. }
+        Düğme oluştur Bağlanma: {
+            "Bağlan" >> metin.
+            Fiil oluştur tıkla: {
+                "Oturum Anahtarı" >> alanı temizle.
+                "Canlı bağlantı bu pakette kullanılamıyor" >> bu'daki metin.
+            }
+        }
+        Düğme oluştur Önizleme: {
+            "Önizleme Modu" >> metin.
+            Fiil oluştur tıkla: { ekranı sıfırla. sunucuları göster. }
+        }
+    }
+
+    Sütun oluştur Önizleme Alanı: {
+        468 >> yükselt.
+        kapat.
+        Düğme oluştur Üst Anahtar: {
+            "Sunucularım   |   Sunucum" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
+        }
+        Metin Girişi oluştur Sunucu Arama: { "Ara…" >> metin. }
+        Kaydırılabilir Liste oluştur Ekran İçeriği: { 286 >> yükselt. }
+        Düğme oluştur Kanal Geçişi: {
+            "# geliştirme" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. sohbeti göster. }
+        }
+        Düğme oluştur Temalara Git: {
+            "Görünüm ve Temalar" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. temaları göster. }
+        }
+        Düğme oluştur Kilitli Tema: {
+            "Kilitli tema" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { "Sunucudan tema yetkisi alınamadı" >> bu'daki metin. }
+        }
+        Satır oluştur Sohbet İşlemleri: {
+            Düğme oluştur Kanallara Dön: {
+                "←" >> metin. İkincil >> rol.
+                Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
+            }
+            Metin Girişi oluştur İleti Kutusu: {
+                "#geliştirme kanalına yaz…" >> metin.
+                Fiil oluştur gönder: { önizleme gönder. }
+            }
+            Düğme oluştur Gönderme: {
+                "Gönder" >> metin.
+                Fiil oluştur tıkla: { önizleme gönder. }
+            }
+        }
+    }
+
+    Satır oluştur Alt Menü: {
+        Alt Orta >> sabitle.
+        kapat.
+        Düğme oluştur Sunucu Sekmesi: {
+            "Sunucular" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. sunucuları göster. }
+        }
+        Düğme oluştur Mesaj Sekmesi: {
+            "DM" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. mesajları göster. }
+        }
+        Düğme oluştur Oluşturma: {
+            "Oluştur (+)" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
+        }
+        Düğme oluştur Keşif Sekmesi: {
+            "Keşfet" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. keşfi göster. }
+        }
+        Düğme oluştur Profil Sekmesi: {
+            "Profil" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. profili göster. }
+        }
+    }
+}

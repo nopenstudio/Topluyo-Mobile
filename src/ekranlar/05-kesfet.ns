@@ -1,0 +1,10 @@
+Fiil oluştur keşfi göster: {
+    "Sunucu Arama" >> alanı aç.
+    "Ekran İçeriği", "Toplulukların Buluşma Noktası" >> satır ekle.
+    "Ekran İçeriği", "Tümü · Yazılım · Oyun · Siber Güvenlik · Tasarım" >> satır ekle.
+    "Ekran İçeriği", "Nopen Community · 42 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Turkish Developers · 64 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Siber Güvenlik · 27 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Oyun Kulübü · 310 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Destek · 18 çevrimiçi" >> satır ekle.
+}

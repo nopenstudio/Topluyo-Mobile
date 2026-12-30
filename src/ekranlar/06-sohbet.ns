@@ -1,0 +1,13 @@
+Fiil oluştur sohbeti göster: {
+    "Alt Menü" >> alanı kapat.
+    "Sohbet İşlemleri" >> alanı aç.
+    "Ekran İçeriği", "# geliştirme · 42 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
+    "Ekran İçeriği", "Nopen Kurucusu · Kurucu   22:41" >> satır ekle.
+    "Ekran İçeriği", "Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
+    "Ekran İçeriği", "Mert · Geliştirici   22:42" >> satır ekle.
+    "Ekran İçeriği", "kat \"topluyo\"." >> satır ekle.
+    "Ekran İçeriği", "\"Merhaba Topluyo!\" >> yanıtla." >> satır ekle.
+    "Ekran İçeriği", "↳ NopenBot · Bağlantı aktif." >> satır ekle.
+    "Ekran İçeriği", "Zeynep · Anlık bildirim de geliyorsa :)" >> satır ekle.
+}

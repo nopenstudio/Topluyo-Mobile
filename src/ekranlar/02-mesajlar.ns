@@ -1,0 +1,15 @@
+Fiil oluştur mesajları göster: {
+    "Sunucu Arama" >> alanı aç.
+    "Ekran İçeriği", "Mesajlar   |   Arkadaşlar (2)" >> satır ekle.
+    "Ekran İçeriği", "Hızlı Erişim · Deniz   Mert   Zeynep   Kerem   Selin" >> satır ekle.
+    "Ekran İçeriği", "Deniz · Yarınki planı konuştuk, onaylandı." >> satır ekle.
+    "Ekran İçeriği", "Mert · Android testi telefonumda açıldı!   3" >> satır ekle.
+    "Ekran İçeriği", "Zeynep · Yeni arayüz çok daha sakin olmuş   1" >> satır ekle.
+    "Ekran İçeriği", "Kerem · İncelemeyi birazdan bitiriyorum." >> satır ekle.
+    "Ekran İçeriği", "Selin · Akşam sesli odada buluşalım mı?" >> satır ekle.
+}
+
+Fiil oluştur arkadaşları göster: {
+    "Ekran İçeriği", "Deniz · Çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Mert · Çevrimiçi" >> satır ekle.
+}

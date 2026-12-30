@@ -1,0 +1,62 @@
+name: Topluyo Mobil CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  protocol-and-preview:
+    runs-on: ubuntu-latest
+    env:
+      NOPEN_ENGINE_DIR: ${{ github.workspace }}/toolchain/NopenEngine
+      NOPEN_SCRIPT_DIR: ${{ github.workspace }}/toolchain/NopenScript
+      NOPEN_SDK_DIR: ${{ github.workspace }}/toolchain/nopenos/build/api4-sdk
+      NOPEN_RUNTIME: ${{ github.workspace }}/toolchain/nopenos/build/nopenruntime
+      NOPEN_COMPILER_DLL: ${{ github.workspace }}/toolchain/NopenEngine/build/compiler/Nopen.Compiler.dll
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenEngine
+          ref: d4c8d6a8493ddf12c8ae5e4141b2e218cc9bc77c
+          path: toolchain/NopenEngine
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenScript
+          ref: 0c218597537385f0fad0d71b1eec981491be40ea
+          path: toolchain/NopenScript
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/nopenos
+          ref: 8885cb0836b0c25cb84a4dbb4200e8b91af8187b
+          path: toolchain/nopenos
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the compiler, NopenUI and sealed NopenOS SDK
+        run: |
+          make -C "$NOPEN_ENGINE_DIR" -j2 NOPEN_SCRIPT="$NOPEN_SCRIPT_DIR" arayuz \
+            "$NOPEN_ENGINE_DIR/build/document-compiler/NopenUI.Document.dll" \
+            "$NOPEN_ENGINE_DIR/build/libnopenui_script.a" "$NOPEN_ENGINE_DIR/build/libnopenui.a"
+          make -C toolchain/nopenos -j2 NOPEN_SCRIPT_DIR="$NOPEN_SCRIPT_DIR" RUNTIME_LINK= runtime
+      - name: Check the NopenScript style and compile the package
+        run: |
+          python3 "$NOPEN_ENGINE_DIR/scripts/ns-style-check.py" "$PWD"
+          python3 scripts/build.py
+      - name: Exercise compiled screens and REST and WebSocket
+        run: |
+          scripts/test-navigation.sh
+          python3 tests/mock_protocol.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Topluyo-preview
+          path: |
+            build/Topluyo.app
+            build/arayüz.nbl
+            build/tema-motoru.nbl
+            build/topluyo-önizleme.nbl
+          if-no-files-found: error

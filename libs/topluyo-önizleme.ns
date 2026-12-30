@@ -1,0 +1,23 @@
+kat "arayüz".
+
+Fiil oluştur ekranı sıfırla: {
+    "Giriş Ekranı" >> alanı kapat.
+    "Önizleme Alanı" >> alanı aç.
+    "Üst Anahtar" >> alanı kapat.
+    "Sunucu Arama" >> alanı kapat.
+    "Kanal Geçişi" >> alanı kapat.
+    "Temalara Git" >> alanı kapat.
+    "Kilitli Tema" >> alanı kapat.
+    "Sohbet İşlemleri" >> alanı kapat.
+    "Alt Menü" >> alanı aç.
+    "Ekran İçeriği" >> alanı temizle.
+}
+
+Fiil oluştur önizleme gönder: {
+    İleti: "İleti Kutusu" >> yazı al.
+    (İleti = "") değil ise {
+        "Ekran İçeriği", İleti >> satır ekle.
+        "İleti Kutusu" >> alanı temizle.
+    }
+}
+

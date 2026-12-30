@@ -1,0 +1,9 @@
+Fiil oluştur sunucuları göster: {
+    "Üst Anahtar" >> alanı aç.
+    "Sunucu Arama" >> alanı aç.
+    "Ekran İçeriği", "Nopen Community   7 · 42 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Destek   2 · 18 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Oyun Kulübü · 310 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Siber Güvenlik · 27 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Turkish Developers · 64 çevrimiçi" >> satır ekle.
+}

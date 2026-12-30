@@ -1,0 +1,184 @@
+kat "topluyoileti".
+
+Fiil oluştur sunucu adresi: {
+    "https://topluyo.com" tut.
+}
+
+Fiil oluştur soket adresi: {
+    "wss://topluyo.com/!direct" tut.
+}
+
+Fiil oluştur oturum aç: {
+    (Ağ Yetkisi >> Ağ'daki aç) tut.
+}
+
+Fiil oluştur oturum kapat: Tam Ağ Kolu {
+    Ağ Kolu >> Ağ'daki kapat.
+}
+
+Fiil oluştur cihaz doğrula: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar {
+    Kimlik: "/!api/user/info", "{}" >> komut.
+    (Ağ Kolu, Adres, Anahtar, "[" + Kimlik + "]" >> toplu istek) tut.
+}
+
+Fiil oluştur başlangıç bilgileri: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar {
+    Sunucular: "/!api/group/list", "{}" >> komut.
+    Mesajlar: "/!api/message/list/user", "{}" >> komut.
+    Arkadaşlar: "/!api/user/friends", "{}" >> komut.
+    Profil: "/!api/user/info", "{}" >> komut.
+    Keşif: "/!api/group/popular", "{}" >> komut.
+    Gövde: "[" + Sunucular + "," + Mesajlar + "," + Arkadaşlar + "," + Profil + "," + Keşif + "]".
+    (Ağ Kolu, Adres, Anahtar, Gövde >> toplu istek) tut.
+}
+
+Fiil oluştur sunucu bilgileri: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Sunucu {
+    Sunucu = 0 ise { [0, "", ""] tut. }
+    Kimlik Metni: Sunucu >> Metin'deki tamı yaz.
+    (Kimlik Metni, "-" >> Metin'deki başlar mı) = 1 ise { [0, "", ""] tut. }
+    Veri: "{\"group_id\":" + Kimlik Metni + "}". // @wire
+    Kanallar: "/!api/channel/list", Veri >> komut.
+    Rozetler: "/!api/badge/list", Veri >> komut.
+    Çevrimiçi: "/!api/group/online", Veri >> komut.
+    (Ağ Kolu, Adres, Anahtar, "[" + Kanallar + "," + Rozetler + "," + Çevrimiçi + "]" >> toplu istek) tut.
+}
+
+Fiil oluştur kanal geçmişi: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Kanal {
+    Kanal = 0 ise { [0, "", ""] tut. }
+    Kimlik Metni: Kanal >> Metin'deki tamı yaz.
+    (Kimlik Metni, "-" >> Metin'deki başlar mı) = 1 ise { [0, "", ""] tut. }
+    İşlem: "/!api/post/list", "{\"channel_id\":" + Kimlik Metni + "}" >> komut. // @wire
+    (Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek) tut.
+}
+
+Fiil oluştur kişi geçmişi: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Kişi {
+    Kişi = 0 ise { [0, "", ""] tut. }
+    Kimlik Metni: Kişi >> Metin'deki tamı yaz.
+    (Kimlik Metni, "-" >> Metin'deki başlar mı) = 1 ise { [0, "", ""] tut. }
+    İşlem: "/!api/message/get", "{\"user_id\":" + Kimlik Metni + "}" >> komut. // @wire
+    (Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek) tut.
+}
+
+Fiil oluştur kanal iletisi: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Kanal, Yazı İleti {
+    Kanal = 0 ise { [0, "", ""] tut. }
+    İleti = "" ise { [0, "", ""] tut. }
+    Kimlik Metni: Kanal >> Metin'deki tamı yaz.
+    (Kimlik Metni, "-" >> Metin'deki başlar mı) = 1 ise { [0, "", ""] tut. }
+    İleti Json: İleti >> JSON'daki yazı.
+    İşlem: "/!api/post/add", "{\"channel_id\":" + Kimlik Metni + ",\"text\":" + İleti Json + "}" >> komut. // @wire
+    (Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek) tut.
+}
+
+Fiil oluştur kişi iletisi: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Kişi, Yazı İleti {
+    Kişi = 0 ise { [0, "", ""] tut. }
+    İleti = "" ise { [0, "", ""] tut. }
+    Kimlik Metni: Kişi >> Metin'deki tamı yaz.
+    (Kimlik Metni, "-" >> Metin'deki başlar mı) = 1 ise { [0, "", ""] tut. }
+    İleti Json: İleti >> JSON'daki yazı.
+    İşlem: "/!api/message/send", "{\"user_id\":" + Kimlik Metni + ",\"message\":" + İleti Json + "}" >> komut. // @wire
+    (Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek) tut.
+}
+
+Fiil oluştur canlı bağlan: Tam Ağ Kolu, Yazı Geçit, Yazı Anahtar {
+    Anahtar = "" ise { 0 tut. }
+    Soket: Ağ Kolu, Geçit, "User-Agent: TopluyoMobile/0.6.0", 5000 >> WebSocket'teki bağlan.
+    Soket, Anahtar >> WebSocket'teki gönder.
+    Soket tut.
+}
+
+Fiil oluştur kanal izle: Tam Soket, Tam Sunucu, Tam Kanal {
+    Sunucu Metni: Sunucu >> Metin'deki tamı yaz.
+    Kanal Metni: Kanal >> Metin'deki tamı yaz.
+    Soket, Sunucu Metni + "," + Kanal Metni >> WebSocket'teki gönder.
+}
+
+Fiil oluştur canlı kapat: Tam Soket {
+    Soket, 1000, "" >> WebSocket'teki kapat.
+}
+
+Fiil oluştur canlı bekle: Tam Soket, Tam Süre, Yazı Anahtar {
+    Tür: Soket, Süre >> WebSocket'teki bekle.
+    Tür = 1 ise {
+        Ham: Soket, Süre >> WebSocket'teki al.
+        [Tür, (Ham, Anahtar >> maskele)] tut.
+    }
+    Tür = 2 ise {
+        Veri: Soket, Süre >> WebSocket'teki bayt al.
+        Veri >> Bayt'taki kapat.
+    }
+    Tür = 3 ise {
+        Veri: Soket, Süre >> WebSocket'teki bayt al.
+        Veri >> Bayt'taki kapat.
+    }
+    [Tür, ""] tut.
+}
+
+Fiil oluştur yeniden bağlanma süresi: Tam Önceki {
+    Önceki = 0 ise { 500 tut. }
+    Önceki = 16000 ise { 30000 tut. }
+    Önceki = 30000 ise { 30000 tut. }
+    (Önceki * 2) tut.
+}
+
+Fiil oluştur olay seç: Yazı Çerçeve, Tam Kullanıcı, Tam Sessiz {
+    Başlık: Çerçeve, " " >> Metin'deki böl.
+    Yol: Başlık₁.
+    İz: "".
+    Tür: "".
+    (Yol, ">$post." >> Metin'deki başlar mı) = 1 ise { Tür: "kanal". }
+    (Yol, "=$messages.u" >> Metin'deki başlar mı) = 1 ise { Tür: "dm". }
+    (Yol, "=$notification." >> Metin'deki başlar mı) = 1 ise {
+        (Yol, ".readed" >> Metin'deki biter mi) = 0 ise { Tür: "bahsetme". }
+    }
+    Tür = "" ise { ["", "", ""] tut. }
+    Atla: (Yol >> Metin'deki uzunluk) + 1.
+    Harfler: Çerçeve >> Metin'deki uzunluk.
+    Harfler = Atla ise { ["", "", ""] tut. }
+    Metin Veri: Çerçeve, Atla, Harfler - Atla >> Metin'deki parçala.
+    (Metin Veri, "{" >> Metin'deki başlar mı) = 0 ise { ["", "", ""] tut. }
+    Belge: Metin Veri >> JSON'daki ayrıştır.
+    Yazar: 0.
+    Mesaj: "".
+    Tür = "dm" ise {
+        Kimlik: Belge, "message_id" >> JSON'daki alan. // @wire
+        Yazar: Belge, "user_id" >> JSON'daki alan. // @wire
+        Mesaj: Belge, "message_text" >> JSON'daki alan. // @wire
+        Benim: Belge, "message_is_mine" >> JSON'daki alan. // @wire
+        Okunmamış: Belge, "message_unread" >> JSON'daki alan. // @wire
+        Benim = 0 ise {
+            Okunmamış = 0 değil ise { İz: "dm:" + (Kimlik >> Metin'deki tamı yaz). }
+        }
+    }
+    Tür = "kanal" ise {
+        Yol Parçaları: Yol, "." >> Metin'deki böl.
+        İz: "gönderi:" + Yol Parçaları₂ + "." + Yol Parçaları₃.
+        Yazar: Belge, "user_id" >> JSON'daki alan. // @wire
+        Mesaj: Belge, "text" >> JSON'daki alan. // @wire
+        Sessiz = 1 ise { İz: "". }
+    }
+    Tür = "bahsetme" ise {
+        Neden: Belge, "type" >> JSON'daki alan. // @wire
+        Neden = "mention" ise { // @wire
+            Kanal: Belge, "source_channel_id" >> JSON'daki alan. // @wire
+            Gönderi: Belge, "source_post_id" >> JSON'daki alan. // @wire
+            Yazar: Belge, "source_user_id" >> JSON'daki alan. // @wire
+            Mesaj: Belge, "text" >> JSON'daki alan. // @wire
+            İz: "gönderi:" + (Kanal >> Metin'deki tamı yaz) + "." + (Gönderi >> Metin'deki tamı yaz).
+        }
+    }
+    Belge >> JSON'daki kapat.
+    Yazar = Kullanıcı ise { ["", "", ""] tut. }
+    İz = "" ise { ["", "", ""] tut. }
+    [Tür, İz, Mesaj] tut.
+}
+
+Fiil oluştur ilk olay mı: Tam Geçmiş, Tam Akış, Yazı Kimlik {
+    Kimlik = "" ise { 0 tut. }
+    (Geçmiş, Kimlik >> Koleksiyon'daki Küme'deki var mı) = 1 ise { 0 tut. }
+    Geçmiş, Kimlik >> Koleksiyon'daki Küme'deki ekle.
+    Akış, Kimlik >> Koleksiyon'daki Kuyruk'taki ekle.
+    (Akış >> Koleksiyon'daki Kuyruk'taki sayı) = 513 ise {
+        Eski: Akış >> Koleksiyon'daki Kuyruk'taki çıkar.
+        Geçmiş, Eski >> Koleksiyon'daki Küme'deki kaldır.
+    }
+    1 tut.
+}

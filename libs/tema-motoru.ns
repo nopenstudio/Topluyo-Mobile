@@ -1,0 +1,11 @@
+Fiil oluştur arayüz renkleri: {
+    // Tuval, yüzey, yükselti, kart, vurgu, tehlike, başarı, metin, ikincil, çizgi, vurgu üstü.
+    [724242, 1316640, 1777188, 1316640, 14239471, 15754067,
+        2278750, 15987958, 10265519, 2304054, 15987958] tut.
+}
+
+
+Fiil oluştur tema yetki kontrol: Yazı Tema Adı {
+    Tema Adı = "Sakin Karbon" ise { 1 tut. }
+    0 tut.
+}

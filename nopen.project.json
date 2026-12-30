@@ -1,0 +1,9 @@
+{
+  "name": "Topluyo",
+  "lang": "NopenScript v2",
+  "strict": true,
+  "entry": "src/main.ns",
+  "libsDir": "libs",
+  "outDir": "build",
+  "policies": ["ne:ekran", "android:arkaplan", "android:bildirim", "os:ag"]
+}

@@ -1,0 +1,16 @@
+Fiil oluştur profili göster: {
+    "Temalara Git" >> alanı aç.
+    "Ekran İçeriği", "Deniz · @deniz · Çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "Profili Düzenle · Paylaş" >> satır ekle.
+    "Ekran İçeriği", "12 Topluluk · 24 Arkadaş · 3 Rozet · 42 Gönderi" >> satır ekle.
+    "Ekran İçeriği", "Rozetler · Kurucu · Geliştirici · Erken Üye" >> satır ekle.
+    "Ekran İçeriği", "Bağlı Topluluklar" >> satır ekle.
+    "Ekran İçeriği", "Nopen Community" >> satır ekle.
+    "Ekran İçeriği", "Turkish Developers" >> satır ekle.
+    "Ekran İçeriği", "Oyun Kulübü" >> satır ekle.
+}
+
+Fiil oluştur temaları göster: {
+    "Kilitli Tema" >> alanı aç.
+    "Ekran İçeriği", "Sakin Karbon · Ücretsiz" >> satır ekle.
+}

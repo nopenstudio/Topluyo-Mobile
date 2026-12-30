@@ -1,0 +1,10 @@
+Fiil oluştur sunucumu göster: {
+    "Kanal Geçişi" >> alanı aç.
+    "Ekran İçeriği", "Nopen Community · 1.248 üye · 42 çevrimiçi" >> satır ekle.
+    "Ekran İçeriği", "7 oda · 3 istek" >> satır ekle.
+    "Ekran İçeriği", "Kanallar · # duyurular · # genel · Sesli Sohbet (4)" >> satır ekle.
+    "Ekran İçeriği", "Üyeler · +99" >> satır ekle.
+    "Ekran İçeriği", "Moderasyon · 3 bekleyen rapor" >> satır ekle.
+    "Ekran İçeriği", "Etkinlik (Son 24 Saat) · ▁▂▃▂▄▅▃▅▆▇  ↑ %18" >> satır ekle.
+    "Ekran İçeriği", "Sunucuyu Yönet · Davet Bağlantısı" >> satır ekle.
+}
