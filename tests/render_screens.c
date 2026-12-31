@@ -4,10 +4,13 @@
 #include "nopenui/document.h"
 #include "nopenui/modern.h"
 #include "nopenui/vulkan.h"
+#include "topluyo_cards.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <locale.h>
+#include <uchar.h>
 
 #define CHECK(cond) do { \
     if (!(cond)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); exit(1); } \
@@ -65,10 +68,36 @@ static nui_document_package read_package(const char *path)
     return (nui_document_package){data, (size_t)length};
 }
 
+static void check_glyphs(FT_Face font, const char *text, uint32_t length)
+{
+    mbstate_t decoder = {0};
+    for (uint32_t offset = 0; offset < length;) {
+        char32_t codepoint = 0;
+        size_t bytes = mbrtoc32(&codepoint, text + offset, length - offset, &decoder);
+        CHECK(bytes > 0 && bytes <= length - offset);
+        CHECK(codepoint != 0x25af && codepoint != 0xfffd);
+        CHECK(FT_Get_Char_Index(font, codepoint) != 0);
+        offset += (uint32_t)bytes;
+    }
+}
+
+static void validate_text(void *context, const nui_paint_item_v3 *item)
+{
+    preview_canvas *canvas = context;
+    check_glyphs(canvas->face, item->base.item.text, item->base.item.text_bytes);
+    check_glyphs(canvas->face, item->placeholder, item->placeholder_bytes);
+    for (const char *const *forbidden = (const char *const[]){"%80 koyu perde", "[Katıl]", "[2]", NULL};
+         *forbidden; ++forbidden) {
+        const char *text = item->base.item.text;
+        if (text) CHECK(!strstr(text, *forbidden));
+    }
+}
+
 static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, nui_vk *vk,
                                     const char *out_dir, const char *name, uint64_t *clock_ms)
 {
     nui_context *ui = nui_document_ui(doc);
+    CHECK(nui_visit_v3(ui, validate_text, canvas) == NUI_OK);
     /* Settle any transition animations cleanly before idle measurement. */
     for (int settle = 0; settle < 20; settle++) {
         *clock_ms += 100;
@@ -115,13 +144,14 @@ static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, n
         idle_draws += nui_vk_draw_calls(vk);
     }
     CHECK(idle_draws == 0);
-    printf("PASS RENDER_1080x1920 screen=%s shapes=%u idle_350ms_draws=%u wake_ms=%u\n",
+    printf("PASS RENDER_1080x1920 screen=%s shapes=%u idle_350ms_draws=%u wake_ms=%u missing_glyphs=0\n",
            name, canvas->shape_count, idle_draws, wake_ms);
 }
 
 int main(int argc, char **argv)
 {
     CHECK(argc == 11);
+    CHECK(setlocale(LC_CTYPE, "C.UTF-8") != NULL);
     const char *out_dir = argv[1];
     const char *font_path = argv[2];
     nui_document_package app = read_package(argv[3]);
@@ -146,28 +176,46 @@ int main(int argc, char **argv)
 
     nui_vk *vk = NULL;
     CHECK(nui_vk_create_offscreen(VK_TRUE, &vk) == VK_SUCCESS);
-    printf("VULKAN_DEVICE %s\n", nui_vk_device(vk)->deviceName);
+    const VkPhysicalDeviceProperties *device = nui_vk_device(vk);
+    CHECK(device && device->deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU && strstr(device->deviceName, "llvmpipe"));
+    printf("VULKAN_DEVICE %s\n", device->deviceName);
 
     uint64_t clock_ms = 1000;
     click(doc, "Önizleme Modu");
+    topluyo_style_page(doc, "sunucular", true);
+    find(doc, "Nopen Community");
+    find(doc, "7");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-01-sunucular", &clock_ms);
 
     click(doc, "DM");
+    topluyo_style_page(doc, "dm", true);
+    find(doc, "Okunmamış");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-02-dm", &clock_ms);
 
     click(doc, "Sunucular");
-    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "Sunucum");
+    topluyo_style_page(doc, "sunucum", true);
+    find(doc, "+%18");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-03-sunucum", &clock_ms);
 
     click(doc, "Profil");
+    topluyo_style_page(doc, "profil", true);
+    find(doc, "Topluluk Lideri");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-04-profil", &clock_ms);
 
     click(doc, "Keşfet");
+    topluyo_style_page(doc, "keşfet", true);
+    find(doc, "Buluşma Noktası");
+    find(doc, "Katıl");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
 
     click(doc, "Sunucular");
-    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "Sunucum");
     click(doc, "# geliştirme · 42 çevrimiçi");
+    topluyo_style_page(doc, "sohbet", true);
+    find(doc, "kat");
+    find(doc, "\"Merhaba Topluyo!\"");
+    find(doc, ">>");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-06-sohbet", &clock_ms);
 
     nui_vk_destroy(vk);

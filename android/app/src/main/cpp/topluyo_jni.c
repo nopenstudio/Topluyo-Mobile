@@ -14,6 +14,7 @@
 #include "nopen_script_api2.h"
 #include "nopen_script_api35.h"
 #include "android_script_host.h"
+#include "topluyo_cards.h"
 
 extern bool npa_tls_android_jni_init(JavaVM *vm, JNIEnv *env);
 
@@ -24,6 +25,7 @@ typedef struct {
     npa_system_host *sys_host;
     nopen_api_ctx_t *api_ctx;
     jobject callbacks;
+    jmethodID visual_page;
     JNIEnv *env;
 } topluyo_android_doc;
 
@@ -64,7 +66,7 @@ static bool configure_doc(nopen_runtime_t *runtime, void *context)
         base.authorize = authorize_topluyo;
         host->api_ctx = npa_create(&base, 0, NULL, 0);
         if (!host->api_ctx) return false;
-        npa_net_config cfg = {0};
+        npa_net_config cfg = {.default_timeout_ms = 7000};
         if (npa_net_configure(host->api_ctx, &cfg) != NPA_OK) return false;
         const char *allow_hosts[] = {"topluyo.com", "*.topluyo.com"};
         for (size_t i = 0; i < 2; i++) {
@@ -81,6 +83,21 @@ static bool configure_doc(nopen_runtime_t *runtime, void *context)
         npa_script_register(host->api_ctx, runtime) &&
         npa2_script_register(host->api_ctx, runtime) &&
         npa35_script_register(host->api_ctx, runtime);
+}
+
+static void style_page(topluyo_android_doc *host, JNIEnv *env)
+{
+    if (!host->visual_page) return;
+    jstring page = (jstring)(*env)->CallObjectMethod(env, host->callbacks, host->visual_page);
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        return;
+    }
+    if (!page) return;
+    const char *value = (*env)->GetStringUTFChars(env, page, NULL);
+    if (value && value[0]) topluyo_style_page(host->document, value + 1, value[0] == '0');
+    if (value) (*env)->ReleaseStringUTFChars(env, page, value);
+    (*env)->DeleteLocalRef(env, page);
 }
 
 static nui_document_package copy_pkg(JNIEnv *env, jbyteArray value)
@@ -123,7 +140,14 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_open(JNIEnv *env, jobject tar
     if (!(*env)->ExceptionCheck(env)) host = calloc(1, sizeof(*host));
     if (host) {
         host->env = env;
-        if (callbacks) host->callbacks = (*env)->NewGlobalRef(env, callbacks);
+        if (callbacks) {
+            host->callbacks = (*env)->NewGlobalRef(env, callbacks);
+            jclass type = (*env)->GetObjectClass(env, callbacks);
+            if (type) {
+                host->visual_page = (*env)->GetMethodID(env, type, "visualPage", "()Ljava/lang/String;");
+                (*env)->DeleteLocalRef(env, type);
+            }
+        }
     }
     bool ready = host && host->callbacks &&
         nui_document_open_hosted(main_pkg, deps, (size_t)count, configure_doc, host,
@@ -146,9 +170,11 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_surface(JNIEnv *env, jobject 
     (void)target;
     ANativeWindow *window = surface ? ANativeWindow_fromSurface(env, surface) : NULL;
     if (surface && !window) return VK_ERROR_SURFACE_LOST_KHR;
-    VkResult result = nui_android_surface(from_handle(handle)->renderer, window,
+    topluyo_android_doc *host = from_handle(handle);
+    VkResult result = nui_android_surface(host->renderer, window,
                                           (uint32_t)width, (uint32_t)height, density);
     if (window) ANativeWindow_release(window);
+    if (surface && result == VK_SUCCESS) style_page(host, env);
     return result;
 }
 
@@ -168,6 +194,7 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_input(JNIEnv *env, jobject ta
 {
     (void)target;
     topluyo_android_doc *host = from_handle(handle);
+    host->script.env = env;
     jsize length = text ? (*env)->GetArrayLength(env, text) : 0;
     if (length > (jsize)NUI_TEXT_LIMIT) return -1;
     char data[NUI_TEXT_LIMIT];
@@ -177,11 +204,88 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_input(JNIEnv *env, jobject ta
         .action = (nui_action)action, .x = x, .y = y, .key = (uint32_t)key,
         .text = text ? data : NULL, .text_bytes = (uint32_t)length
     };
-    if (nui_document_input(host->document, &input) != NUI_OK) return -1;
+    const nui_status status = nui_document_input(host->document, &input);
+    if (length) memset(data, 0, (size_t)length);
+    if (status != NUI_OK) return -1;
+    if (action == NUI_POINTER_UP || action == NUI_KEY_DOWN) style_page(host, env);
+    if (action == NUI_POINTER_UP) topluyo_card_tap(host->document, x, y);
     nui_context *ui = nui_document_ui(host->document);
     nui_kind kind;
     nui_handle focus = nui_focused(ui);
     return focus && nui_get_kind(ui, focus, &kind) == NUI_OK && kind == NUI_TEXTBOX;
+}
+
+static bool login_field(nui_context *ui, nui_handle handle)
+{
+    char label[NUI_ACCESS_LABEL_LIMIT + 1];
+    uint32_t length;
+    return handle && nui_get_access_label(ui, handle, label, sizeof(label), &length) == NUI_OK &&
+        strcmp(label, "Oturum Anahtarı") == 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_focusInfo(JNIEnv *env, jobject target, jlong handle)
+{
+    (void)env;
+    (void)target;
+    nui_context *ui = nui_document_ui(from_handle(handle)->document);
+    nui_handle focus = nui_focused(ui);
+    nui_kind kind;
+    if (!focus || nui_get_kind(ui, focus, &kind) != NUI_OK || kind != NUI_TEXTBOX) return 0;
+    return login_field(ui, focus) ? 2 : 1;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_focusedText(JNIEnv *env, jobject target, jlong handle)
+{
+    (void)target;
+    nui_context *ui = nui_document_ui(from_handle(handle)->document);
+    char bytes[NUI_TEXT_LIMIT + 1];
+    uint32_t length = 0;
+    if (nui_get_text(ui, nui_focused(ui), bytes, sizeof(bytes), &length) != NUI_OK) length = 0;
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)length);
+    if (result && length) (*env)->SetByteArrayRegion(env, result, 0, (jsize)length, (const jbyte *)bytes);
+    memset(bytes, 0, sizeof(bytes));
+    return result;
+}
+
+struct find_login { nui_context *ui; nui_handle handle; };
+
+static void visit_login(void *context, const nui_paint_item_v3 *item)
+{
+    struct find_login *find = context;
+    if (item->base.item.kind == NUI_TEXTBOX && login_field(find->ui, item->handle))
+        find->handle = item->handle;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_editText(JNIEnv *env, jobject target, jlong handle,
+                                                            jbyteArray text, jboolean edit_login)
+{
+    (void)target;
+    jsize length = (*env)->GetArrayLength(env, text);
+    if (length > (jsize)NUI_TEXT_LIMIT) return JNI_FALSE;
+    nui_context *ui = nui_document_ui(from_handle(handle)->document);
+    nui_handle field = nui_focused(ui);
+    if (edit_login) {
+        struct find_login find = {.ui = ui};
+        if (nui_visit_v3(ui, visit_login, &find) != NUI_OK) return JNI_FALSE;
+        field = find.handle;
+    }
+    nui_kind kind;
+    if (!field || nui_get_kind(ui, field, &kind) != NUI_OK || kind != NUI_TEXTBOX) return JNI_FALSE;
+    char bytes[NUI_TEXT_LIMIT + 1] = {0};
+    if (length) (*env)->GetByteArrayRegion(env, text, 0, length, (jbyte *)bytes);
+    nui_status status = (*env)->ExceptionCheck(env) ? NUI_INVALID :
+        nui_set_text(ui, field, bytes, (uint32_t)length);
+    if (status == NUI_OK && !edit_login) {
+        char label[NUI_ACCESS_LABEL_LIMIT + 1];
+        uint32_t length;
+        if (nui_get_access_label(ui, field, label, sizeof(label), &length) == NUI_OK && !strcmp(label, "Sunucu Arama"))
+            topluyo_search_cards(from_handle(handle)->document);
+    }
+    memset(bytes, 0, sizeof(bytes));
+    return status == NUI_OK;
 }
 
 JNIEXPORT void JNICALL
@@ -191,6 +295,17 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_scroll(JNIEnv *env, jobject t
     (void)env;
     (void)target;
     nui_scroll(nui_document_ui(from_handle(handle)->document), x, y, delta);
+}
+
+JNIEXPORT jint JNICALL
+Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_bootstrap(JNIEnv *env, jobject target, jlong handle)
+{
+    (void)target;
+    topluyo_android_doc *host = from_handle(handle);
+    host->script.env = env;
+    const nui_status status = topluyo_bootstrap_step(host->document);
+    if (status == NUI_OK) style_page(host, env);
+    return (jint)status;
 }
 
 JNIEXPORT void JNICALL

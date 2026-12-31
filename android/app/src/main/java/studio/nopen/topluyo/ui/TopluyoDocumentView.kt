@@ -1,7 +1,13 @@
 package studio.nopen.topluyo.ui
 
 import android.annotation.SuppressLint
+import android.content.ClipboardManager
 import android.content.Context
+import android.os.Handler
+import android.os.HandlerThread
+import android.text.Editable
+import android.text.Selection
+import android.text.SpannableStringBuilder
 import android.os.SystemClock
 import android.text.InputType
 import android.view.GestureDetector
@@ -28,6 +34,10 @@ private object NativeTopluyoDocument {
     external fun surface(handle: Long, surface: Surface?, width: Int, height: Int, density: Float): Int
     external fun frame(handle: Long, time: Long): Long
     external fun input(handle: Long, action: Int, x: Float, y: Float, key: Int, text: ByteArray?): Int
+    external fun focusInfo(handle: Long): Int
+    external fun bootstrap(handle: Long): Int
+    external fun focusedText(handle: Long): ByteArray
+    external fun editText(handle: Long, text: ByteArray, loginField: Boolean): Boolean
     external fun scroll(handle: Long, x: Float, y: Float, delta: Float)
     external fun close(handle: Long)
 }
@@ -39,12 +49,20 @@ class TopluyoDocumentView(
     libraries: List<ByteArray>,
     allowNotifications: Boolean = true,
     private val report: (String) -> Unit,
+    private val showLoginState: (String) -> Unit,
 ) : SurfaceView(context), SurfaceHolder.Callback, AutoCloseable {
     private var handle = NativeTopluyoDocument.open(
         app,
         libraries.toTypedArray(),
-        AndroidScriptHost(context.applicationContext, "studio.nopen.topluyo", allowNotifications),
+        AndroidScriptHost(context.applicationContext, "studio.nopen.topluyo", allowNotifications, ::hostEvent),
     )
+    private val thread = HandlerThread("Topluyo Vulkan").apply { start() }
+    private val worker = Handler(thread.looper)
+    private var closed = false
+    private var surfaceGeneration = 0
+    private var loginPending = false
+    private var editValue = ""
+    private var focusKind = 0
     private var active = false
     private var bound = false
     private var textFocused = false
@@ -85,7 +103,7 @@ class TopluyoDocumentView(
         }
     })
 
-    val opened: Boolean get() = handle != 0L
+    val opened: Boolean get() = handle != 0L && !closed
 
     init {
         isFocusableInTouchMode = true
@@ -113,44 +131,101 @@ class TopluyoDocumentView(
     }
 
     private fun attachSurface(width: Int, height: Int) {
-        if (!active || !opened || !holder.surface.isValid || width <= 0 || height <= 0) return
-        bound = NativeTopluyoDocument.surface(handle, holder.surface, width, height, density) == 0
-        if (bound) schedule() else report("Android Vulkan yüzeyi açılamadı.")
+        val surface = holder.surface
+        if (!active || !opened || !surface.isValid || width <= 0 || height <= 0) return
+        val generation = ++surfaceGeneration
+        worker.post {
+            val attached = surface.isValid &&
+                NativeTopluyoDocument.surface(handle, surface, width, height, density) == 0
+            post {
+                if (closed || !active || generation != surfaceGeneration) return@post
+                bound = attached
+                if (bound) schedule() else report("Android Vulkan yüzeyi açılamadı.")
+            }
+        }
     }
 
     private fun detachSurface() {
+        surfaceGeneration++
         removeCallbacks(drawFrame)
-        if (bound && opened) NativeTopluyoDocument.surface(handle, null, 0, 0, density)
         bound = false
+        if (opened) worker.post { NativeTopluyoDocument.surface(handle, null, 0, 0, density) }
     }
 
     private fun schedule(delay: Long = 0L) {
-        if (!bound) return
+        if (!bound || closed) return
         removeCallbacks(drawFrame)
         postDelayed(drawFrame, delay)
     }
 
     private fun drawDocument() {
         if (!bound || !opened) return
+        val generation = surfaceGeneration
         val flinging = scroller.computeScrollOffset()
-        if (flinging) {
-            val current = scroller.currY
-            NativeTopluyoDocument.scroll(handle, flingX, flingY, (current - previousFling) / density)
-            previousFling = current
-        }
-        val delay = NativeTopluyoDocument.frame(handle, SystemClock.uptimeMillis())
-        if (delay < 0L) {
-            detachSurface()
-            report("Android Vulkan çizimi durdu.")
-        } else if (flinging || delay != NO_FRAME) {
-            schedule(if (flinging) minOf(delay, 16L) else delay)
+        val current = scroller.currY
+        val delta = if (flinging) (current - previousFling) / density else 0f
+        previousFling = current
+        val x = flingX
+        val y = flingY
+        worker.post {
+            if (delta != 0f) NativeTopluyoDocument.scroll(handle, x, y, delta)
+            val delay = NativeTopluyoDocument.frame(handle, SystemClock.uptimeMillis())
+            post {
+                if (closed || generation != surfaceGeneration) return@post
+                if (delay < 0L) {
+                    detachSurface()
+                    report("Android Vulkan çizimi durdu.")
+                } else if (flinging || delay != NO_FRAME) {
+                    schedule(if (flinging) minOf(delay, 16L) else delay)
+                }
+            }
         }
     }
 
     private fun scrollAt(x: Float, y: Float, pixels: Float) {
-        if (!bound) return
-        NativeTopluyoDocument.scroll(handle, x, y, pixels / density)
-        schedule()
+        if (!bound || !opened) return
+        worker.post {
+            NativeTopluyoDocument.scroll(handle, x, y, pixels / density)
+            post { schedule() }
+        }
+    }
+
+    private fun hostEvent(key: String, value: String) {
+        post {
+            if (closed) return@post
+            when (key) {
+                "giriş durumu" -> {
+                    loginPending = value == "Bağlanıyor..." || value == "Sunucu yanıtı doğrulanıyor..."
+                    showLoginState(value)
+                }
+                "pano isteği" -> pasteLogin()
+                "başlangıç isteği" -> postDelayed(::bootstrap, 20L)
+            }
+        }
+    }
+
+    private fun bootstrap() {
+        if (!opened) return
+        worker.post {
+            val status = NativeTopluyoDocument.bootstrap(handle)
+            post {
+                if (!closed && status != 0) {
+                    showLoginState("Hata: Oturum açıldı ancak başlangıç verileri yüklenemedi.")
+                }
+                schedule()
+            }
+        }
+    }
+
+    private fun pasteLogin() {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        val clip = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+        val value = clip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
+        if (value.isEmpty() || value.toByteArray(Charsets.UTF_8).size > MAX_INPUT_BYTES) {
+            showLoginState("Hata: Panoda geçerli bir oturum anahtarı yok.")
+            return
+        }
+        setEditorText(value, loginField = true)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -169,30 +244,55 @@ class TopluyoDocumentView(
 
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
         if (!textFocused || !opened) return null
-        outAttrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        val secret = focusKind == 2
+        outAttrs.inputType = InputType.TYPE_CLASS_TEXT or if (secret) {
+            InputType.TYPE_TEXT_VARIATION_PASSWORD
+        } else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         outAttrs.imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        outAttrs.initialSelStart = 0
-        outAttrs.initialSelEnd = 0
-        return object : BaseInputConnection(this, false) {
-            override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean =
-                send(TEXT_COMMIT, text = text?.toString().orEmpty())
+        val value = SpannableStringBuilder(editValue).apply { Selection.setSelection(this, length) }
+        outAttrs.initialSelStart = value.length
+        outAttrs.initialSelEnd = value.length
+        return object : BaseInputConnection(this, true) {
+            override fun getEditable(): Editable = value
 
-            override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean =
-                send(TEXT_PREEDIT, text = text?.toString().orEmpty())
-
-            override fun finishComposingText(): Boolean = send(TEXT_PREEDIT, text = "")
-
-            override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-                repeat(beforeLength.coerceIn(0, 256)) { send(KEY_DOWN, key = BACKSPACE) }
-                repeat(afterLength.coerceIn(0, 256)) { send(KEY_DOWN, key = DELETE) }
-                return true
+            private fun update(success: Boolean): Boolean {
+                if (success) setEditorText(value.toString(), loginField = secret)
+                return success
             }
 
+            override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean =
+                update(super.commitText(text, newCursorPosition))
+
+            override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean =
+                update(super.setComposingText(text, newCursorPosition))
+
+            override fun finishComposingText(): Boolean = update(super.finishComposingText())
+
+            override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean =
+                update(super.deleteSurroundingText(beforeLength, afterLength))
+
             override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean =
-                deleteSurroundingText(beforeLength, afterLength)
+                update(super.deleteSurroundingTextInCodePoints(beforeLength, afterLength))
 
             override fun performEditorAction(actionCode: Int): Boolean = send(KEY_DOWN, key = ENTER)
+        }
+    }
+
+    private fun setEditorText(value: String, loginField: Boolean) {
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_INPUT_BYTES || !opened) return
+        editValue = value
+        worker.post {
+            val changed = try {
+                NativeTopluyoDocument.editText(handle, bytes, loginField)
+            } finally {
+                bytes.fill(0)
+            }
+            post {
+                if (closed) return@post
+                if (changed) schedule()
+            }
         }
     }
 
@@ -220,28 +320,55 @@ class TopluyoDocumentView(
         requestIme: Boolean = false,
     ): Boolean {
         if (!opened) return false
-        val focus = NativeTopluyoDocument.input(handle, action, x, y, key, text?.toByteArray(Charsets.UTF_8))
-        if (focus < 0) return false
-        val changed = textFocused != (focus == 1)
-        textFocused = focus == 1
-        if (changed) {
-            ime?.restartInput(this)
-            if (!textFocused) ime?.hideSoftInputFromWindow(windowToken, 0)
+        val bytes = text?.toByteArray(Charsets.UTF_8)
+        worker.post {
+            val result = try {
+                NativeTopluyoDocument.input(handle, action, x, y, key, bytes)
+            } finally {
+                bytes?.fill(0)
+            }
+            val kind = NativeTopluyoDocument.focusInfo(handle)
+            val current = if (kind != 0 && (requestIme || action == KEY_DOWN)) {
+                NativeTopluyoDocument.focusedText(handle).let { snapshot ->
+                    try { snapshot.toString(Charsets.UTF_8) } finally { snapshot.fill(0) }
+                }
+            } else null
+            post {
+                if (closed) return@post
+                if (result < 0 && loginPending) {
+                    loginPending = false
+                    showLoginState("Hata: Ağ veya TLS bağlantısı kurulamadı. [GIZLI]")
+                }
+                val previous = focusKind
+                focusKind = kind
+                textFocused = kind != 0
+                if (current != null) editValue = current
+                if (!textFocused) editValue = ""
+                if (previous != kind) {
+                    ime?.restartInput(this)
+                    if (!textFocused) ime?.hideSoftInputFromWindow(windowToken, 0)
+                }
+                if (textFocused && requestIme) {
+                    requestFocus()
+                    ime?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+                }
+                schedule()
+            }
         }
-        if (textFocused && requestIme) {
-            requestFocus()
-            ime?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
-        }
-        schedule()
         return true
     }
 
     override fun close() {
-        if (!opened) return
+        if (closed) return
         pauseRendering()
+        closed = true
+        editValue = ""
         holder.removeCallback(this)
-        NativeTopluyoDocument.close(handle)
-        handle = 0
+        val previous = handle
+        worker.post {
+            if (previous != 0L) NativeTopluyoDocument.close(previous)
+            thread.quitSafely()
+        }
     }
 
     private companion object {
@@ -250,7 +377,7 @@ class TopluyoDocumentView(
         const val WINDOW_BLUR = 4
         const val KEY_DOWN = 5
         const val TEXT_COMMIT = 6
-        const val TEXT_PREEDIT = 7
+        const val MAX_INPUT_BYTES = 1024
         const val ENTER = 2
         const val BACKSPACE = 4
         const val DELETE = 5

@@ -28,11 +28,20 @@ internal class AndroidScriptHost(
     private val context: Context,
     projectId: String,
     private val allowNotifications: Boolean,
+    private val uiEvent: ((String, String) -> Unit)? = null,
 ) {
     private val namespace = MessageDigest.getInstance("SHA-256")
         .digest(projectId.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val store = PrivateProjectStore(context, namespace)
+
+    fun visualPage(): String {
+        val page = read("aktif ekran")
+        if (page !in setOf("sunucular", "sunucum", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar")) {
+            return ""
+        }
+        return (if (read("canlı mod") == "1") "1" else "0") + page
+    }
 
     fun androidCall(operation: Int, arguments: Array<ByteArray>, options: Int): ByteArray = runCatching {
         val values = arguments.map { it.toString(Charsets.UTF_8) }
@@ -41,7 +50,13 @@ internal class AndroidScriptHost(
             0 -> result(post(values[0], values[1], values[2], values[3], options and 1 != 0, options and 2 != 0))
             1 -> result(clear(values[0]))
             2 -> read(values[0]).toByteArray(Charsets.UTF_8)
-            3 -> result(store(values[0], values[1]))
+            3 -> {
+                val key = values[0]
+                if (uiEvent != null && key in setOf("giriş durumu", "pano isteği", "başlangıç isteği")) {
+                    uiEvent.invoke(key, values[1])
+                    result(true)
+                } else result(store(key, values[1]))
+            }
             else -> byteArrayOf()
         }
     }.getOrDefault(byteArrayOf())

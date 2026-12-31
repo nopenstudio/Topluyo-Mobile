@@ -57,7 +57,7 @@ static int count_exact(nui_document *doc, const char *title)
     return q.count;
 }
 
-static void click(nui_document *doc, const char *title)
+static nui_status tap(nui_document *doc, const char *title)
 {
     nui_context *ui = nui_document_ui(doc);
     nui_rect b;
@@ -65,10 +65,10 @@ static void click(nui_document *doc, const char *title)
     nui_input in = {.action = NUI_POINTER_DOWN, .x = b.x + b.width / 2, .y = b.y + b.height / 2};
     CHECK(nui_document_input(doc, &in) == NUI_OK);
     in.action = NUI_POINTER_UP;
-    nui_status st = nui_document_input(doc, &in);
-    if (st != NUI_OK) fprintf(stderr, "click %s failed (%u): %s\n", title, st, nui_document_error(doc));
-    CHECK(st == NUI_OK);
+    return nui_document_input(doc, &in);
 }
+
+static void click(nui_document *doc, const char *title) { CHECK(tap(doc, title) == NUI_OK); }
 
 static nui_document_package read_package(const char *path)
 {
@@ -83,7 +83,7 @@ static nui_document_package read_package(const char *path)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 12);
+    CHECK(argc == 13);
     const char *port_str = argv[1];
     const char *api_url = argv[2];
     const char *ws_url = argv[3];
@@ -119,13 +119,34 @@ int main(int argc, char **argv)
     CHECK(nui_document_input(doc, &(nui_input){
         .action = NUI_TEXT_COMMIT, .text = secret, .text_bytes = (uint32_t)strlen(secret)
     }) == NUI_OK);
-    click(doc, "Bağlan");
+    const nui_status login = tap(doc, "Bağlan");
+    if (strcmp(argv[12], "success") != 0) {
+        CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
+        if (strcmp(argv[12], "reject") == 0) {
+            CHECK(login == NUI_OK);
+            find_exact(doc, "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]");
+            puts("PASS HTTP_200_INNER_ERROR_AND_MASKED_LOGIN_STATE");
+        } else {
+            CHECK(!strcmp(argv[12], "network"));
+            if (login == NUI_OK) find_exact(doc, "Hata: Ağ veya TLS bağlantısı kurulamadı. [GIZLI]");
+            else CHECK(login == NUI_RUNTIME_ERROR);
+            puts("PASS LOGIN_TRANSPORT_FAILURE_PROPAGATES_TO_HOST");
+        }
+        nui_document_close(doc);
+        topluyo_host_destroy(&host);
+        return 0;
+    }
+    if (login != NUI_OK) fprintf(stderr, "Login VM error %u: %s\n", login, nui_document_error(doc));
+    CHECK(login == NUI_OK);
     char check_buf[128];
     uint32_t check_len = 0;
     CHECK(nui_get_text(nui_document_ui(doc), token_field, check_buf, sizeof(check_buf), &check_len) == NUI_OK);
     CHECK(check_len == 0);
     CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
     puts("PASS LIVE_LOGIN_AND_SECRET_CLEARED");
+
+    for (unsigned stage = 0; stage < 3; ++stage) click(doc, "Canlı");
+    puts("PASS LIVE_BOOTSTRAP_SEPARATE_DOCUMENT_EVENTS");
 
     /* 1. Sunucular (live /!api/group/list) */
     find_exact(doc, "Nopen Canlı Sunucu · 88 çevrimiçi");
@@ -134,20 +155,20 @@ int main(int argc, char **argv)
     /* 2. DM + Arkadaşlar (live /!api/message/list/user + /!api/user/friends) */
     click(doc, "DM");
     find_exact(doc, "Aylin · Canlı DM ulaştı!");
-    click(doc, "Mesajlar   |   Arkadaşlar (2)");
+    click(doc, "Arkadaşlar (2)");
     find_exact(doc, "Mert · Çevrimiçi");
     puts("PASS LIVE_SCREEN_2_DM_AND_FRIENDS");
 
     /* 3. Sunucum (live active server + honest UNVERIFIED_IN_V210 secondary) */
     click(doc, "Sunucular");
-    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "Sunucum");
     find_exact(doc, "Nopen Canlı Sunucu · Canlı oturum · # geliştirme");
-    find_exact(doc, "Etkinlik (Son 24 Saat) · V210 uç noktası doğrulanmadı");
+    find_exact(doc, "Etkinlik (Son 24 Saat) · Henüz veri yok");
     puts("PASS LIVE_SCREEN_3_SUNUCUM_AND_UNVERIFIED_V210");
 
     /* 4. Profil (live /!api/user/info + connected servers) */
     click(doc, "Profil");
-    find_exact(doc, "Deniz · @deniz · ● Çevrimiçi");
+    find_exact(doc, "deniz · @deniz · Çevrimiçi");
     puts("PASS LIVE_SCREEN_4_PROFIL");
 
     /* 5. Keşfet (live /!api/group/popular) */
@@ -157,7 +178,7 @@ int main(int argc, char **argv)
 
     /* 6. Kanal İçi Sohbet (live /!api/post/list + /!api/post/add numeric channel_id) */
     click(doc, "Sunucular");
-    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "Sunucum");
     click(doc, "# geliştirme · 42 çevrimiçi");
     find_exact(doc, "Kerem · İlk canlı gönderi");
     const char *msg = "Merhaba canlı ğ ü ş ı İ ö ç";

@@ -3,13 +3,9 @@ kat "topluyocanlı".
 
 Fiil oluştur ekranı sıfırla: {
     "Giriş Ekranı" >> alanı kapat.
-    "Üst Anahtar" >> alanı kapat.
-    "Arkadaşlara Git" >> alanı kapat.
-    "Mesajlara Dön" >> alanı kapat.
+    "Sunucu Anahtarı" >> alanı kapat.
+    "Mesaj Anahtarı" >> alanı kapat.
     "Sunucu Arama" >> alanı kapat.
-    "Sunucu Rozeti" >> alanı kapat.
-    "Hızlı Erişim" >> alanı kapat.
-    "Kod Bloğu" >> alanı kapat.
     "Kanal Geçişi" >> alanı kapat.
     "Temalara Git" >> alanı kapat.
     "Kilitli Tema" >> alanı kapat.

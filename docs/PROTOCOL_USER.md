@@ -1,5 +1,21 @@
 # Topluyo normal kullanıcı protokolü
 
+## Android oturum açma
+
+Giriş, boş `data` nesnesiyle yapılan tek `/!api/user/info` işlemini kullanır.
+V210, Bearer anahtarını süresi dolmamış oturumlarla karşılaştırır ve kimliği
+doğrulanmadığında aynı toplu REST zarfının içinde hata dönebilir. Başarı için
+dış zarfın ve ilk işlemin başarısı ile sıfırdan büyük kullanıcı kimliği aranır.
+[main.go:8883–8907](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L8883-L8907) · [main.go:9577–9603](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9577-L9603)
+
+Önceki giriş, kimlik doğrulaması ile bütün ilk ekran verilerini tek Vulkan
+belge olayında işliyordu. Geçerli oturum senaryosunda C11 testinde
+`E_TIMEOUT` yeniden üretildi. Android dokunma köprüsü bu hatayı kullanıcıya
+iletmiyordu. Kimlik doğrulaması, başlangıç verileri, kanallar ve geçmiş ayrı
+belge olaylarına ayrıldı. Android ağ ve Vulkan belge çağrıları ayrılmış iş
+parçacığında yürütülür. Giriş şeridi güvenli yerel durum metinlerini gösterir
+ve sunucunun ham hata metni kullanıcıya veya loga aktarılmaz.
+
 İncelenen kaynaklar `kodluyo/TOPLUYO_v210` (`1b4f3a390775094c24f6139d7bd3440c0d58f230554be7d36f1548a183241dad` checkout) ve `nopenstudio/topluyo-ns` (`833bfefa51a3d9d91f0ee240f1989fba0bab0bb6`). Bu belge kaynak protokolünü tarif eder. Canlı oturum doğrulaması ayrı bir testtir.
 
 ## Oturum ve toplu REST

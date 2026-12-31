@@ -9,12 +9,12 @@ Fiil oluştur sohbeti göster: {
         "Ekran İçeriği", "sohbet" >> canlı satırları yükle.
     }
     Canlı = 0 ise {
-        "Kod Bloğu" >> alanı aç.
-        "Ekran İçeriği", "# geliştirme · ● 42 çevrimiçi · Sesli Sohbet (4 kişi)" >> satır ekle.
-        "Ekran İçeriği", "Nopen Kurucusu · Kurucu   22:41" >> satır ekle.
-        "Ekran İçeriği", "Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
-        "Ekran İçeriği", "Mert · Geliştirici   22:42" >> satır ekle.
-        "Ekran İçeriği", "↳ NopenBot · Bağlantı aktif · ★ 4  ♥ 6" >> satır ekle.
+        "Ekran İçeriği", "# geliştirme · Nopen Community · 42 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
+        "Ekran İçeriği", "Nopen Kurucusu · Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
+        "Ekran İçeriği", "Mert · Okunabilirlik çok daha rahat. İlk test mesajı:" >> satır ekle.
+        "Ekran İçeriği", "Kod örneği" >> satır ekle.
+        "Ekran İçeriği", "NopenBot · Bağlantı aktif." >> satır ekle.
         "Ekran İçeriği", "Zeynep · Anlık bildirim de geliyorsa :)" >> satır ekle.
     }
 }

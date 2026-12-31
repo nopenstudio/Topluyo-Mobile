@@ -169,7 +169,7 @@ jobs:
           printf 'APK_HISTORY=0\n'
       - uses: actions/upload-artifact@v4
         with:
-          name: Topluyo-v0.1.0-debug.apk
+          name: Topluyo-v0.2.0-debug.apk
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/app-debug.apk.sha256

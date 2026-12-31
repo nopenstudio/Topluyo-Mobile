@@ -120,7 +120,7 @@ def build():
     client_verbs = ("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat", "cihaz doğrula",
                     "başlangıç bilgileri", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi",
                     "canlı bağlan", "kanal izle", "canlı kapat", "canlı bekle", "olay seç")
-    live_exports = ("canlı mod mu", "canlı oturum kur", "canlı satırları yükle",
+    live_exports = ("canlı mod mu", "canlı oturum kur", "başlangıcı sürdür", "canlı satırları yükle",
                     "canlı ileti gönder", "canlı soketten çek")
     compile_source(live_source, live_library, "--module", "topluyocanlı",
                    "--reference", wire_library, "--reference", client_library,
@@ -184,6 +184,7 @@ def build():
                    "--import", "turbo yetki kontrol", "temamotoru", "turbo yetki kontrol",
                    "--import", "canlı mod mu", "topluyocanlı", "canlı mod mu",
                    "--import", "canlı oturum kur", "topluyocanlı", "canlı oturum kur",
+                   "--import", "başlangıcı sürdür", "topluyocanlı", "başlangıcı sürdür",
                    "--import", "canlı soketten çek", "topluyocanlı", "canlı soketten çek",
                    "--import", "özel oku", "bildirim", "özel oku",
                    "--import", "özel yaz", "bildirim", "özel yaz",

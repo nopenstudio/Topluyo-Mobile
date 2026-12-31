@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -15,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import studio.nopen.topluyo.runtime.TopluyoLiveService
 import studio.nopen.topluyo.ui.TopluyoDocumentView
+import studio.nopen.topluyo.ui.LoginStatus
 
 /**
  * Standalone entry point for Topluyo. Opens the bundled Topluyo.app and its
@@ -24,6 +26,7 @@ import studio.nopen.topluyo.ui.TopluyoDocumentView
 class TopluyoActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private var documentView: TopluyoDocumentView? = null
+    private var loginStatus: TextView? = null
 
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
@@ -90,7 +93,10 @@ class TopluyoActivity : ComponentActivity() {
             return
         }
         val view = runCatching {
-            TopluyoDocumentView(this, appBytes, libs, allowNotifications = true, report = ::showFallbackError)
+            TopluyoDocumentView(
+                this, appBytes, libs, allowNotifications = true,
+                report = ::showFallbackError, showLoginState = ::showLoginState,
+            )
         }.getOrNull()
         if (view == null || !view.opened) {
             view?.close()
@@ -106,7 +112,28 @@ class TopluyoActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
+        loginStatus = TextView(this).apply {
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            textSize = 14f
+            setTextColor(0xFFF3F4F6.toInt())
+            setBackgroundColor(0xFF141720.toInt())
+            val inset = (16 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
+        }.also {
+            root.addView(it, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        }
         view.resumeRendering()
+    }
+
+    private fun showLoginState(state: String) {
+        val strip = loginStatus ?: return
+        val safe = LoginStatus.display(state)
+        strip.text = safe
+        strip.visibility = View.VISIBLE
+        if (safe == "Bağlandı") strip.postDelayed({
+            if (strip.text == "Bağlandı") strip.visibility = View.GONE
+        }, 1800)
     }
 
     private fun showFallbackError(message: String) {

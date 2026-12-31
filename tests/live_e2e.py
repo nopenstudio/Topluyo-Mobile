@@ -50,6 +50,7 @@ class LiveMockServer(ThreadingHTTPServer):
         self.numeric_channel_ok = False
         self.ws_authed = False
         self.ws_subscribed = False
+        self.login = "success"
 
 
 class LiveHandler(BaseHTTPRequestHandler):
@@ -71,6 +72,15 @@ class LiveHandler(BaseHTTPRequestHandler):
             self.send_json(401, {"status": "error"})
             return
         commands = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.server.login == "network":
+            self.close_connection = True
+            return
+        if self.server.login == "reject":
+            assert commands == [{"api": "/!api/user/info", "data": {}}]
+            self.send_json(200, {"status": "success", "data": [
+                {"status": "error", "message": self.server.key, "data": None},
+            ]})
+            return
         results = []
         for cmd in commands:
             route = cmd["api"]
@@ -224,22 +234,21 @@ def main():
         t.start()
         try:
             port = srv.server_port
-            res = subprocess.run(
-                [
+            for scenario in ("reject", "network", "success"):
+                srv.login = scenario
+                res = subprocess.run([
                     str(BUILD / "test-live-e2e"), str(port),
                     f"http://127.0.0.1:{port}", f"ws://127.0.0.1:{port}/!direct",
                     str(BUILD / "Topluyo.app"),
                     str(BUILD / "arayüz.nbl"), str(BUILD / "bildirim.nbl"),
                     str(BUILD / "tema-motoru.nbl"), str(BUILD / "topluyo-ileti.nbl"),
                     str(BUILD / "topluyo-istemci.nbl"), str(BUILD / "topluyo-canlı.nbl"),
-                    str(BUILD / "topluyo-önizleme.nbl"),
-                ],
-                input=srv.key + "\n", text=True, capture_output=True, timeout=30,
-            )
-            assert srv.key not in res.stdout and srv.key not in res.stderr, "Secret leaked in E2E output!"
-            assert res.returncode == 0, res.stdout + res.stderr
+                    str(BUILD / "topluyo-önizleme.nbl"), scenario,
+                ], input=srv.key + "\n", text=True, capture_output=True, timeout=30)
+                assert srv.key not in res.stdout and srv.key not in res.stderr, "Secret leaked in E2E output!"
+                assert res.returncode == 0, res.stdout + res.stderr
+                print(res.stdout.strip(), flush=True)
             assert srv.numeric_channel_ok and srv.ws_authed and srv.ws_subscribed
-            print(res.stdout.strip(), flush=True)
             print("PASS FULL_LIVE_VULKAN_UI_E2E_ALL_6_SCREENS", flush=True)
         finally:
             srv.shutdown()

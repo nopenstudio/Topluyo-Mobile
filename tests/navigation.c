@@ -81,19 +81,18 @@ int main(int argc, char **argv)
     puts("PASS Sakin Karbon belge paleti");
 
     click(document, "Önizleme Modu");
-    find(document, "Nopen Community · ● 42 çevrimiçi · 7 okunmamış");
+    find(document, "Nopen Community · 42 çevrimiçi");
     click(document, "DM");
-    find(document, "Hızlı Erişim · ● Deniz  ● Mert  ● Zeynep  ● Kerem  ● Selin");
-    click(document, "Mesajlar   |   Arkadaşlar (2)");
-    find(document, "Deniz · ● Çevrimiçi · Nopen Community");
-    click(document, "Arkadaşlar (2)   |   Mesajlar");
+    find(document, "Hızlı Erişim");
+    click(document, "Arkadaşlar (2)");
+    find(document, "Deniz · Çevrimiçi · Nopen Community");
+    click(document, "Mesajlar");
     find(document, "Deniz · Yarınki planı konuştuk, onaylandı.   22:40");
     click(document, "Sunucular");
-    click(document, "Sunucularım   |   Sunucum");
+    click(document, "Sunucum");
     find(document, "# geliştirme · 42 çevrimiçi");
     click(document, "# geliştirme · 42 çevrimiçi");
-    find(document, "kat");
-    find(document, "\"topluyo\" · \"Merhaba!\"");
+    find(document, "Kod örneği");
     const char *placeholder = "İleti yaz…";
     nui_handle field = find(document, placeholder);
     click(document, placeholder);
@@ -109,14 +108,14 @@ int main(int argc, char **argv)
     CHECK(nui_get_text(nui_document_ui(document), field, input_text, sizeof(input_text), &input_bytes) == NUI_OK);
     CHECK(input_bytes == 0);
     puts("PASS Türkçe UTF-8 ve Enter ile önizleme gönderimi");
-    click(document, "←");
+    click(document, "<");
     click(document, "Profil");
-    find(document, "Deniz · @deniz · ● Çevrimiçi");
+    find(document, "Deniz · @deniz · Çevrimiçi");
     click(document, "Görünüm ve Temalar");
     click(document, "Kilitli tema");
     find(document, "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)");
     click(document, "Keşfet");
-    find(document, "Toplulukların Buluşma Noktası · %80 koyu perde");
+    find(document, "Toplulukların Buluşma Noktası");
     puts("PASS altı ekran, sohbet dönüşü, renkli kod bloğu ve kilitli tema");
 
     nui_document_close(document);

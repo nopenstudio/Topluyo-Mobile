@@ -17,22 +17,44 @@ Pencere oluştur Topluyo: {
         Hayalet >> rol.
         kapat.
         Fiil oluştur tıkla: {
-            Sohbet Açık: 0.
-            ("aktif ekran" >> özel oku) = "sohbet" ise { Sohbet Açık: 1. }
-            Adet: Sohbet Açık >> canlı soketten çek.
-            (Adet = 0) değil ise {
-                Yeni Sayı: "okunmamış sayısı" >> özel oku.
-                ("Canlı · " + Yeni Sayı + " yeni") >> bu'daki metin.
+            Aşama: "giriş aşaması" >> özel oku.
+            Aşama = "bağlantı" ise {
+                "giriş aşaması", "" >> özel yaz.
+                Aşama: "".
+            }
+            (Aşama = "") değil ise {
+                Aşama >> başlangıcı sürdür.
+                Aşama = "başlangıç" ise {
+                    ("aktif ekran" >> özel oku) = "sunucular" ise {
+                        "Ekran İçeriği" >> alanı temizle.
+                        sunucuları göster.
+                    }
+                }
+                (("giriş aşaması" >> özel oku) = "") değil ise { "başlangıç isteği", "1" >> özel yaz. }
+            }
+            Aşama = "" ise {
+                Sohbet Açık: 0.
+                ("aktif ekran" >> özel oku) = "sohbet" ise { Sohbet Açık: 1. }
+                Adet: Sohbet Açık >> canlı soketten çek.
+                (Adet = 0) değil ise {
+                    Yeni Sayı: "okunmamış sayısı" >> özel oku.
+                    ("Canlı · " + Yeni Sayı + " yeni") >> bu'daki metin.
+                }
             }
         }
     }
 
     Kart oluştur Giriş Ekranı: {
-        260 >> yükselt.
+        320 >> yükselt.
         16 >> iç boşluk.
         12 >> boşluk.
         Metin oluştur Giriş Başlığı: { "Topluyo cihaz anahtarıyla bağlan" >> metin. }
         Şifre Girişi oluştur Oturum Anahtarı: { "Oturum anahtarı" >> metin. }
+        Düğme oluştur Panodan Al: {
+            "Yapıştır" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: { "pano isteği", "1" >> özel yaz. }
+        }
         Düğme oluştur Bağlanma: {
             "Bağlan" >> metin.
             Birincil >> rol.
@@ -46,6 +68,7 @@ Pencere oluştur Topluyo: {
                     "Canlı Olay Düğmesi" >> alanı aç.
                     ekranı sıfırla.
                     sunucuları göster.
+                    "başlangıç isteği", "1" >> özel yaz.
                 }
                 Sonuç₁ = 0 ise { Sonuç₂ >> bu'daki metin. }
             }
@@ -56,6 +79,7 @@ Pencere oluştur Topluyo: {
             360 >> genişlet.
             Fiil oluştur tıkla: {
                 "canlı mod", "0" >> özel yaz.
+                "giriş aşaması", "" >> özel yaz.
                 "aktif ekran", "sunucular" >> özel yaz.
                 "Canlı Olay Düğmesi" >> alanı kapat.
                 ekranı sıfırla.
@@ -64,72 +88,62 @@ Pencere oluştur Topluyo: {
         }
     }
 
-    Düğme oluştur Üst Anahtar: {
-        "Sunucularım   |   Sunucum" >> metin.
-        İkincil >> rol.
-        392 >> genişlet.
-        38 >> yükselt.
+    Satır oluştur Sunucu Anahtarı: {
+        40 >> yükselt.
+        6 >> boşluk.
         kapat.
-        Fiil oluştur tıkla: {
-            "aktif ekran", "sunucum" >> özel yaz.
-            ekranı sıfırla.
-            sunucumu göster.
+        Düğme oluştur Sunucularım Sekmesi: {
+            "Sunucularım" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "sunucular" >> özel yaz.
+                ekranı sıfırla.
+                sunucuları göster.
+            }
+        }
+        Düğme oluştur Sunucum Sekmesi: {
+            "Sunucum" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "sunucum" >> özel yaz.
+                ekranı sıfırla.
+                sunucumu göster.
+            }
         }
     }
-    Düğme oluştur Arkadaşlara Git: {
-        "Mesajlar   |   Arkadaşlar (2)" >> metin.
-        İkincil >> rol.
-        392 >> genişlet.
-        38 >> yükselt.
+
+    Satır oluştur Mesaj Anahtarı: {
+        40 >> yükselt.
+        6 >> boşluk.
         kapat.
-        Fiil oluştur tıkla: {
-            "aktif ekran", "arkadaşlar" >> özel yaz.
-            ekranı sıfırla.
-            arkadaşları göster.
+        Düğme oluştur Mesajlar Sekmesi: {
+            "Mesajlar" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "dm" >> özel yaz.
+                ekranı sıfırla.
+                mesajları göster.
+            }
         }
-    }
-    Düğme oluştur Mesajlara Dön: {
-        "Arkadaşlar (2)   |   Mesajlar" >> metin.
-        İkincil >> rol.
-        392 >> genişlet.
-        38 >> yükselt.
-        kapat.
-        Fiil oluştur tıkla: {
-            "aktif ekran", "dm" >> özel yaz.
-            ekranı sıfırla.
-            mesajları göster.
+        Düğme oluştur Arkadaşlar Sekmesi: {
+            "Arkadaşlar (2)" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "arkadaşlar" >> özel yaz.
+                ekranı sıfırla.
+                arkadaşları göster.
+            }
         }
     }
 
     Metin Girişi oluştur Sunucu Arama: {
-        "Ara…" >> metin.
-        kapat.
-    }
-
-    Rozet oluştur Sunucu Rozeti: {
-        "Nopen Community · ● 42 çevrimiçi · 7 okunmamış" >> metin.
-        14239471 >> renk.
-        kapat.
-    }
-
-    Metin oluştur Hızlı Erişim: {
-        "Hızlı Erişim · ● Deniz  ● Mert  ● Zeynep  ● Kerem  ● Selin" >> metin.
-        2278750 >> renk.
+        "Sunucu ara..." >> metin.
         kapat.
     }
 
     Kaydırılabilir Liste oluştur Ekran İçeriği: {
-        360 >> yükselt.
+        494 >> yükselt.
         kapat.
-    }
-
-    Satır oluştur Kod Bloğu: {
-        34 >> yükselt.
-        6 >> boşluk.
-        kapat.
-        Metin oluştur Kod Anahtar: { "kat" >> metin. 44 >> genişlet. 16020150 >> renk. }
-        Metin oluştur Kod Metin: { "\"topluyo\" · \"Merhaba!\"" >> metin. 216 >> genişlet. 16486972 >> renk. }
-        Metin oluştur Kod Boru: { ">> yanıtla." >> metin. 116 >> genişlet. 15987958 >> renk. }
     }
 
     Düğme oluştur Kanal Geçişi: {
@@ -175,9 +189,10 @@ Pencere oluştur Topluyo: {
     Satır oluştur Sohbet İşlemleri: {
         42 >> yükselt.
         6 >> boşluk.
+        Alt Orta >> sabitle.
         kapat.
         Düğme oluştur Kanallara Dön: {
-            "←" >> metin.
+            "<" >> metin.
             İkincil >> rol.
             52 >> genişlet.
             Fiil oluştur tıkla: {
@@ -227,9 +242,12 @@ Pencere oluştur Topluyo: {
             "Oluştur +" >> metin.
             İkincil >> rol.
             Fiil oluştur tıkla: {
-                "aktif ekran", "sunucum" >> özel yaz.
+                "aktif ekran", "oluştur" >> özel yaz.
                 ekranı sıfırla.
-                sunucumu göster.
+                "Ekran İçeriği", "Oluştur veya katıl" >> satır ekle.
+                "Ekran İçeriği", "Sunucu oluştur" >> satır ekle.
+                "Ekran İçeriği", "Sohbet başlat" >> satır ekle.
+                "Ekran İçeriği", "Davet bağlantısıyla katıl" >> satır ekle.
             }
         }
         Düğme oluştur Keşif Sekmesi: {
