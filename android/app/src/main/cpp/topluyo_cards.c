@@ -126,8 +126,12 @@ static void horizontal_words(nui_context *ui, nui_handle row, float width,
                              const char *const *words, size_t count, bool selectable)
 {
     const float cell = (width - 16) / count;
+    const float categories[] = {.16f, .18f, .14f, .30f, .22f};
+    float x = 8;
     for (size_t i = 0; i < count; ++i) {
-        nui_rect box = {8 + i * cell, 4, cell - 5, 32};
+        float step = selectable && count == 5 ? (width - 16) * categories[i] : cell;
+        nui_rect box = {x, 4, step - 5, 32};
+        x += step;
         if (selectable) button(ui, row, box, words[i], "Kart Filtresi", i ? NUI_SECONDARY : NUI_PRIMARY);
         else pill(ui, row, box, words[i], i ? CARD : STRONG, i ? BORDER : 0, i ? MUTED : TEXT);
     }
@@ -207,6 +211,7 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
     const bool discover = is(page, "keşfet"), dm = is(page, "dm"), friends = is(page, "arkadaşlar");
     const bool directory = is(page, "sunucular") || discover;
     const bool chat = is(page, "sohbet");
+    const bool chat_header = chat && title[0] == '#';
     const bool chat_code = chat && preview && is(title, "Kod örneği");
     const bool voice = chat && preview && is(title, "Sesli Sohbet");
     const bool header = discover && is(title, "Toplulukların Buluşma Noktası");
@@ -217,6 +222,7 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
     const bool profile_metrics = is(page, "profil") && is(title, "12 Topluluk") && preview;
     const bool channel_list = is(page, "sunucum") && is(title, "Kanallar") && preview;
     const bool roles = is(page, "profil") && is(title, "Rozetler") && preview;
+    const bool management = is(page, "sunucum") && is(title, "Üyeler");
     const bool pair = (is(page, "profil") && is(title, "Profili Düzenle")) ||
                       (is(page, "sunucum") && is(title, "Sunucuyu Yönet"));
     const struct community *entry = directory && preview ? community(title) : NULL;
@@ -258,6 +264,22 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
     } else if (pair) {
         const char *const buttons[] = {title, is(page, "profil") ? "Paylaş" : "Davet Bağlantısı"};
         horizontal_words(ui, row, width, buttons, 2, false);
+    } else if (management) {
+        color(ui, row, 0, 0, 0);
+        float half = (width - 8) * .5f;
+        nui_handle members = panel(ui, row, (nui_rect){0, 0, half, height}, CARD, BORDER, 12);
+        nui_handle moderation = panel(ui, row, (nui_rect){half + 8, 0, half, height}, CARD, BORDER, 12);
+        label(ui, members, (nui_rect){12, 5, half - 24, 22}, "Üyeler", 16, TEXT, true, false);
+        label(ui, moderation, (nui_rect){12, 5, half - 24, 22}, "Moderasyon", 16, TEXT, true, false);
+        label(ui, members, (nui_rect){12, 29, half - 24, 20}, preview ? "+99 üye" : "Üye özeti", 13, MUTED, false, false);
+        label(ui, moderation, (nui_rect){12, 29, half - 24, 20}, preview ? "3 bekleyen rapor" : "Henüz veri yok",
+              13, preview ? 0xfbbf24ff : MUTED, false, false);
+    } else if (chat_header) {
+        label(ui, row, (nui_rect){56, 5, width - 120, 27}, title, 21, TEXT, true, false);
+        panel(ui, row, (nui_rect){57, 37, 8, 8}, ONLINE, 0, 4);
+        label(ui, row, (nui_rect){72, 31, width - 131, 22}, body, 13, MUTED, false, false);
+        icon(ui, row, (nui_rect){width - 51, 13, 20, 20}, NUI_PATH_ICON_PHONE);
+        icon(ui, row, (nui_rect){width - 25, 13, 20, 20}, NUI_PATH_ICON_SEARCH);
     } else if (chat_code) {
         color(ui, row, CARD, BORDER, 12);
         label(ui, row, (nui_rect){14, 7, 31, 22}, "kat", 15, 0xf472b6ff, true, false);
@@ -362,6 +384,25 @@ static void active_indicator(nui_context *ui, const char *page)
     }
 }
 
+static void chat_controls(nui_context *ui, nui_rect list)
+{
+    const uint32_t back = labeled(ui, "Kanallara Dön"), composer = labeled(ui, "Sohbet İşlemleri");
+    const uint32_t add = labeled(ui, "Ekleme"), input = labeled(ui, "İleti Kutusu"), send = labeled(ui, "Gönderme");
+    if (back) {
+        nui_place(ui, ui->nodes[back].id, &(nui_rect){list.x + 5, list.y + 7, 38, 38});
+        nui_layer(ui, ui->nodes[back].id, 1, 0);
+    }
+    if (!composer || !add || !input || !send) return;
+    nui_rect box;
+    if (nui_bounds(ui, ui->nodes[composer].id, &box) != NUI_OK || box.width < 160) return;
+    nui_place(ui, ui->nodes[add].id, &(nui_rect){0, 0, 42, 42});
+    nui_place(ui, ui->nodes[input].id, &(nui_rect){49, 0, box.width - 106, 42});
+    nui_place(ui, ui->nodes[send].id, &(nui_rect){box.width - 51, 0, 51, 42});
+    nui_appearance style = ui->nodes[send].modern;
+    for (size_t i = 0; i < 4; ++i) style.corner[i] = 20;
+    nui_set_appearance(ui, ui->nodes[send].id, &style);
+}
+
 void topluyo_style_page(nui_document *document, const char *page, bool preview)
 {
     nui_context *ui = nui_document_ui(document);
@@ -389,6 +430,7 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
     nui_node *list = &ui->nodes[slot];
     nui_rect bounds;
     if (nui_bounds(ui, list->id, &bounds) != NUI_OK || bounds.width < 140) return;
+    if (is(page, "sohbet")) chat_controls(ui, bounds);
     color(ui, list->id, CANVAS, 0, 0);
     nui_layout_options layout = list->layout;
     layout.gap = 7;

@@ -1,6 +1,7 @@
 Fiil oluştur sohbeti göster: {
     "Alt Menü" >> alanı kapat.
     "Sohbet İşlemleri" >> alanı aç.
+    "Kanallara Dön" >> alanı aç.
     Canlı: canlı mod mu.
     Canlı = 1 ise {
         Kanal Adı: "aktif kanal adı" >> özel oku.

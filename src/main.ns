@@ -191,20 +191,33 @@ Pencere oluştur Topluyo: {
         }
     }
 
+    Düğme oluştur Kanallara Dön: {
+        "<" >> metin.
+        Sol Üst Köşe >> sabitle.
+        kapat.
+        İkincil >> rol.
+        52 >> genişlet.
+        Fiil oluştur tıkla: {
+            "aktif ekran", "sunucum" >> özel yaz.
+            ekranı sıfırla.
+            sunucumu göster.
+        }
+    }
+    Metin oluştur Ek Bilgisi: {
+        "Bu kanalda dosya ekleme kullanılamıyor." >> metin.
+        kapat.
+    }
+
     Satır oluştur Sohbet İşlemleri: {
         42 >> yükselt.
         6 >> boşluk.
         Alt Orta >> sabitle.
         kapat.
-        Düğme oluştur Kanallara Dön: {
-            "<" >> metin.
+        Düğme oluştur Ekleme: {
+            "+" >> metin.
             İkincil >> rol.
-            52 >> genişlet.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "sunucum" >> özel yaz.
-                ekranı sıfırla.
-                sunucumu göster.
-            }
+            44 >> genişlet.
+            Fiil oluştur tıkla: { "Ek Bilgisi" >> alanı aç. }
         }
         Metin Girişi oluştur İleti Kutusu: {
             "İleti yaz…" >> metin.
