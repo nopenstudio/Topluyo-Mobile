@@ -1,0 +1,203 @@
+name: Topluyo Mobil CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  protocol-and-preview:
+    runs-on: ubuntu-latest
+    env:
+      NOPEN_ENGINE_DIR: ${{ github.workspace }}/toolchain/NopenEngine
+      NOPEN_SCRIPT_DIR: ${{ github.workspace }}/toolchain/NopenScript
+      NOPEN_OS_DIR: ${{ github.workspace }}/toolchain/nopenos
+      NOPEN_EDITOR_DIR: ${{ github.workspace }}/toolchain/NopenEditor
+      NOPEN_SDK_DIR: ${{ github.workspace }}/toolchain/nopenos/build/api4-sdk
+      NOPEN_RUNTIME: ${{ github.workspace }}/toolchain/nopenos/build/nopenruntime
+      NOPEN_COMPILER_DLL: ${{ github.workspace }}/toolchain/NopenEngine/build/compiler/Nopen.Compiler.dll
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenEngine
+          ref: 05e0fe298f93c75aff4dfb39d9f76af2768c8b27
+          path: toolchain/NopenEngine
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenScript
+          ref: 0c218597537385f0fad0d71b1eec981491be40ea
+          path: toolchain/NopenScript
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/nopenos
+          ref: 86679676cd102ed63f7a6d32faf5da0d896f4b5c
+          path: toolchain/nopenos
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenEditor
+          ref: af504169e8f66dd0c19dda8a8ffa9fff48da53c4
+          path: toolchain/NopenEditor
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install Lavapipe, Vulkan, FreeType and glslang tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libvulkan-dev mesa-vulkan-drivers libfreetype-dev glslang-tools pkg-config fonts-dejavu-core
+      - name: Verify APK_HISTORY=0
+        run: |
+          test -z "$(git log --all --full-history --format=%H -- ':(glob)**/*.apk')"
+          printf 'APK_HISTORY=0\n'
+      - name: Build compiler, NopenUI, Vulkan offscreen, sealed NopenOS SDK and bildirim.nbl
+        run: |
+          make -C "$NOPEN_ENGINE_DIR" -j2 NOPEN_SCRIPT="$NOPEN_SCRIPT_DIR" arayuz \
+            "$NOPEN_ENGINE_DIR/build/document-compiler/NopenUI.Document.dll" \
+            "$NOPEN_ENGINE_DIR/build/libnopenui_script.a" \
+            "$NOPEN_ENGINE_DIR/build/libnopenui.a" \
+            "$NOPEN_ENGINE_DIR/build/libnopenui_vulkan.a"
+          make -C "$NOPEN_OS_DIR" -j2 NOPEN_SCRIPT_DIR="$NOPEN_SCRIPT_DIR" RUNTIME_LINK= runtime
+          bash "$NOPEN_EDITOR_DIR/scripts/build-android-host-library.sh" "$PWD/build/android-host"
+      - name: Check NopenScript style and compile Topluyo packages (--katı)
+        run: |
+          python3 "$NOPEN_ENGINE_DIR/scripts/ns-style-check.py" "$PWD"
+          python3 scripts/build.py
+      - name: Run navigation, protocol, live Vulkan E2E and Lavapipe 1080x1920 + 0 FPS suite
+        run: |
+          bash scripts/test-navigation.sh
+          python3 tests/mock_protocol.py
+          python3 tests/live_e2e.py
+          bash scripts/render-screens.sh "$PWD/build/screens"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Topluyo-bundle-and-screens
+          path: |
+            build/Topluyo.app
+            build/arayüz.nbl
+            build/bildirim.nbl
+            build/tema-motoru.nbl
+            build/topluyo-ileti.nbl
+            build/topluyo-istemci.nbl
+            build/topluyo-canlı.nbl
+            build/topluyo-önizleme.nbl
+            build/android-host/android_host_manifest.h
+            build/screens/*.png
+          if-no-files-found: error
+
+  android-apk:
+    needs: protocol-and-preview
+    runs-on: ubuntu-latest
+    env:
+      NOPEN_ENGINE_DIR: ${{ github.workspace }}/toolchain/NopenEngine
+      NOPEN_SCRIPT_DIR: ${{ github.workspace }}/toolchain/NopenScript
+      NOPEN_OS_DIR: ${{ github.workspace }}/toolchain/nopenos
+      NOPEN_EDITOR_DIR: ${{ github.workspace }}/toolchain/NopenEditor
+      NOPEN_SDK_DIR: ${{ github.workspace }}/toolchain/nopenos/build/api4-sdk
+      NOPEN_COMPILER_DLL: ${{ github.workspace }}/toolchain/NopenEngine/build/compiler/Nopen.Compiler.dll
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenEngine
+          ref: 05e0fe298f93c75aff4dfb39d9f76af2768c8b27
+          path: toolchain/NopenEngine
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenScript
+          ref: 0c218597537385f0fad0d71b1eec981491be40ea
+          path: toolchain/NopenScript
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/nopenos
+          ref: 86679676cd102ed63f7a6d32faf5da0d896f4b5c
+          path: toolchain/nopenos
+      - uses: actions/checkout@v4
+        with:
+          repository: nopenstudio/NopenEditor
+          ref: af504169e8f66dd0c19dda8a8ffa9fff48da53c4
+          path: toolchain/NopenEditor
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK 35, NDK 27.2, CMake 3.22 and glslang-tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq glslang-tools
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Download built Topluyo bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: Topluyo-bundle-and-screens
+          path: build
+      - name: Generate sealed NopenOS API 1/2/3.5 headers and stage native deps
+        run: |
+          make -C "$NOPEN_OS_DIR" -j2 NOPEN_SCRIPT_DIR="$NOPEN_SCRIPT_DIR" api1-sdk api2-sdk api35-sdk
+          bash android/scripts/sync-native-deps.sh
+      - name: Prepare Robolectric offline system image
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/nopen-robolectric"
+          mkdir -p "$dir"
+          jar="android-all-instrumented-15-robolectric-12650502-i7.jar"
+          curl -fsSL --retry 4 --retry-max-time 180 -o "$dir/$jar" \
+            "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/15-robolectric-12650502-i7/$jar"
+          printf '33c2d7cc4186d4605269d5d411fa1818972c5b30a9f70bfbbd3d430b076af52f  %s\n' "$dir/$jar" | sha256sum -c -
+          printf 'NOPEN_ROBOLECTRIC_DIR=%s\n' "$dir" >> "$GITHUB_ENV"
+      - name: Run unit tests, lintDebug (warningsAsErrors=true) and assembleDebug
+        working-directory: android
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+      - name: Verify dual-ABI 16 KiB ELF + ZIP alignment and embedded bundle
+        run: bash android/scripts/verify-apk.sh
+      - name: Verify APK_HISTORY=0
+        run: |
+          test -z "$(git log --all --full-history --format=%H -- ':(glob)**/*.apk')"
+          printf 'APK_HISTORY=0\n'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Topluyo-v0.1.0-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          ver="${ver%%-*}"
+          stage="$RUNNER_TEMP/release"
+          mkdir -p "$stage"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$stage/Topluyo-v${ver}-debug.apk"
+          (
+            cd "$stage"
+            sha256sum "Topluyo-v${ver}-debug.apk" > SHA256SUMS.txt
+            sha256sum -c SHA256SUMS.txt
+          )
+          notes="Topluyo Mobile ${tag} — Açık kaynak (Apache-2.0) bağımsız Vulkan NopenUI Android APK.
+          - Çift ABI (arm64-v8a + x86_64) 16 KiB ELF + ZIP hizalı
+          - Gömülü Topluyo.app + 7 .nbl kitaplığı (haricî Runtime/dosya seçici gerektirmez)
+          - Canlı /!apis + /!direct Vulkan arayüz bağlantısı, Android 14+ ForegroundService, 0 FPS uyku, açık kaynak Turbo tema motoru"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$stage/Topluyo-v${ver}-debug.apk" "$stage/SHA256SUMS.txt" --clobber
+          else
+            gh release create "$tag" "$stage/Topluyo-v${ver}-debug.apk" "$stage/SHA256SUMS.txt" \
+              --title "Topluyo Mobile ${tag}" --notes "$notes" --prerelease
+          fi

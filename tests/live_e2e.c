@@ -1,0 +1,196 @@
+#include "host_providers.h"
+#include "nopenui/document.h"
+#include "nopenui/modern.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(cond) do { \
+    if (!(cond)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); exit(1); } \
+} while (0)
+
+struct search {
+    const char *title;
+    nui_handle handle;
+    int count;
+};
+
+static void match_exact(void *data, const nui_paint_item_v3 *paint)
+{
+    struct search *q = data;
+    size_t len = strlen(q->title);
+    if ((paint->base.item.text_bytes == len && !memcmp(paint->base.item.text, q->title, len)) ||
+        (paint->placeholder_bytes == len && !memcmp(paint->placeholder, q->title, len))) {
+        q->handle = paint->handle;
+        q->count++;
+    }
+}
+
+static void check_no_secret(void *data, const nui_paint_item_v3 *paint)
+{
+    const char *secret = data;
+    size_t slen = strlen(secret);
+    if (!slen) return;
+    if (paint->base.item.text_bytes >= slen && paint->base.item.text) {
+        char buf[512];
+        size_t n = paint->base.item.text_bytes < sizeof(buf) - 1 ? paint->base.item.text_bytes : sizeof(buf) - 1;
+        memcpy(buf, paint->base.item.text, n);
+        buf[n] = '\0';
+        CHECK(strstr(buf, secret) == NULL);
+    }
+}
+
+static nui_handle find_exact(nui_document *doc, const char *title)
+{
+    struct search q = {title, 0, 0};
+    CHECK(nui_visit_v3(nui_document_ui(doc), match_exact, &q) == NUI_OK);
+    if (!q.handle) fprintf(stderr, "Missing live UI element: %s\n", title);
+    CHECK(q.handle != 0);
+    return q.handle;
+}
+
+static int count_exact(nui_document *doc, const char *title)
+{
+    struct search q = {title, 0, 0};
+    CHECK(nui_visit_v3(nui_document_ui(doc), match_exact, &q) == NUI_OK);
+    return q.count;
+}
+
+static void click(nui_document *doc, const char *title)
+{
+    nui_context *ui = nui_document_ui(doc);
+    nui_rect b;
+    CHECK(nui_bounds(ui, find_exact(doc, title), &b) == NUI_OK);
+    nui_input in = {.action = NUI_POINTER_DOWN, .x = b.x + b.width / 2, .y = b.y + b.height / 2};
+    CHECK(nui_document_input(doc, &in) == NUI_OK);
+    in.action = NUI_POINTER_UP;
+    nui_status st = nui_document_input(doc, &in);
+    if (st != NUI_OK) fprintf(stderr, "click %s failed (%u): %s\n", title, st, nui_document_error(doc));
+    CHECK(st == NUI_OK);
+}
+
+static nui_document_package read_package(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    CHECK(file != NULL && fseek(file, 0, SEEK_END) == 0);
+    long len = ftell(file);
+    CHECK(len > 0 && fseek(file, 0, SEEK_SET) == 0);
+    uint8_t *buf = malloc((size_t)len);
+    CHECK(buf && fread(buf, 1, (size_t)len, file) == (size_t)len && fclose(file) == 0);
+    return (nui_document_package){buf, (size_t)len};
+}
+
+int main(int argc, char **argv)
+{
+    CHECK(argc == 12);
+    const char *port_str = argv[1];
+    const char *api_url = argv[2];
+    const char *ws_url = argv[3];
+    nui_document_package app = read_package(argv[4]);
+    nui_document_package libs[7];
+    for (int i = 0; i < 7; i++) libs[i] = read_package(argv[5 + i]);
+
+    char secret[128] = {0};
+    CHECK(fgets(secret, sizeof(secret), stdin) != NULL);
+    secret[strcspn(secret, "\r\n")] = '\0';
+    CHECK(secret[0] != '\0');
+
+    topluyo_host_state host = {0};
+    snprintf(host.allow_host, sizeof(host.allow_host), "127.0.0.1");
+    host.allow_port = (uint16_t)atoi(port_str);
+    host.allow_http = true;
+    topluyo_host_set_kv(&host, "api adresi", api_url);
+    topluyo_host_set_kv(&host, "soket adresi", ws_url);
+
+    nui_document *doc = NULL;
+    char diag[512];
+    nui_status st = nui_document_open_hosted(app, libs, 7, topluyo_configure_host, &host,
+                                             &doc, diag, sizeof(diag));
+    if (st != NUI_OK) fprintf(stderr, "live open failed: %s\n", diag);
+    free((void *)app.bytes);
+    for (int i = 0; i < 7; i++) free((void *)libs[i].bytes);
+    CHECK(st == NUI_OK);
+    CHECK(nui_document_resize(doc, 432, 768, 1.0f) == NUI_OK);
+
+    /* Enter token, connect in Live Mode, verify input cleared and secret never visible in UI. */
+    nui_handle token_field = find_exact(doc, "Oturum anahtarı");
+    click(doc, "Oturum anahtarı");
+    CHECK(nui_document_input(doc, &(nui_input){
+        .action = NUI_TEXT_COMMIT, .text = secret, .text_bytes = (uint32_t)strlen(secret)
+    }) == NUI_OK);
+    click(doc, "Bağlan");
+    char check_buf[128];
+    uint32_t check_len = 0;
+    CHECK(nui_get_text(nui_document_ui(doc), token_field, check_buf, sizeof(check_buf), &check_len) == NUI_OK);
+    CHECK(check_len == 0);
+    CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
+    puts("PASS LIVE_LOGIN_AND_SECRET_CLEARED");
+
+    /* 1. Sunucular (live /!api/group/list) */
+    find_exact(doc, "Nopen Canlı Sunucu · 88 çevrimiçi");
+    puts("PASS LIVE_SCREEN_1_SUNUCULAR");
+
+    /* 2. DM + Arkadaşlar (live /!api/message/list/user + /!api/user/friends) */
+    click(doc, "DM");
+    find_exact(doc, "Aylin · Canlı DM ulaştı!");
+    click(doc, "Mesajlar   |   Arkadaşlar (2)");
+    find_exact(doc, "Mert · Çevrimiçi");
+    puts("PASS LIVE_SCREEN_2_DM_AND_FRIENDS");
+
+    /* 3. Sunucum (live active server + honest UNVERIFIED_IN_V210 secondary) */
+    click(doc, "Sunucular");
+    click(doc, "Sunucularım   |   Sunucum");
+    find_exact(doc, "Nopen Canlı Sunucu · Canlı oturum · # geliştirme");
+    find_exact(doc, "Etkinlik (Son 24 Saat) · V210 uç noktası doğrulanmadı");
+    puts("PASS LIVE_SCREEN_3_SUNUCUM_AND_UNVERIFIED_V210");
+
+    /* 4. Profil (live /!api/user/info + connected servers) */
+    click(doc, "Profil");
+    find_exact(doc, "Deniz · @deniz · ● Çevrimiçi");
+    puts("PASS LIVE_SCREEN_4_PROFIL");
+
+    /* 5. Keşfet (live /!api/group/popular) */
+    click(doc, "Keşfet");
+    find_exact(doc, "Açık Kaynak Türkiye · 142 çevrimiçi");
+    puts("PASS LIVE_SCREEN_5_KESFET");
+
+    /* 6. Kanal İçi Sohbet (live /!api/post/list + /!api/post/add numeric channel_id) */
+    click(doc, "Sunucular");
+    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "# geliştirme · 42 çevrimiçi");
+    find_exact(doc, "Kerem · İlk canlı gönderi");
+    const char *msg = "Merhaba canlı ğ ü ş ı İ ö ç";
+    click(doc, "İleti yaz…");
+    CHECK(nui_document_input(doc, &(nui_input){
+        .action = NUI_TEXT_COMMIT, .text = msg, .text_bytes = (uint32_t)strlen(msg)
+    }) == NUI_OK);
+    CHECK(nui_document_input(doc, &(nui_input){.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER}) == NUI_OK);
+    find_exact(doc, "deniz · Merhaba canlı ğ ü ş ı İ ö ç");
+    puts("PASS LIVE_SCREEN_6_SOHBET_POST_ADD_NUMERIC_INT");
+
+    /* Live /!direct WebSocket event: 1-frame wake for chat + deduplicated bildirim.nbl notifications! */
+    uint64_t rev_before = nui_revision(nui_document_ui(doc));
+    click(doc, "Canlı");
+    uint64_t rev_after = nui_revision(nui_document_ui(doc));
+    CHECK(rev_after > rev_before);
+    CHECK(count_exact(doc, "Canlı · Canlı WS iletisi geldi!") == 1);
+    uint64_t t = 1000;
+    for (int i = 0; i < 20; i++) {
+        t += 100;
+        if (nui_document_animate(doc, t) == 0 && nui_document_wake_ms(doc) == UINT32_MAX) break;
+    }
+    uint64_t rev_settled = nui_revision(nui_document_ui(doc));
+    CHECK(nui_document_animate(doc, t + 350) == 0);
+    CHECK(nui_revision(nui_document_ui(doc)) == rev_settled);
+    /* Verify exactly 2 notifications fired (1 DM + 1 mention; duplicate channel post suppressed!). */
+    CHECK(host.notif_count == 2);
+    CHECK(!strcmp(host.notifs[0].title, "Topluyo · DM") && !strcmp(host.notifs[0].tag, "dm:502"));
+    CHECK(!strcmp(host.notifs[1].title, "Topluyo · Bahsetme") && !strcmp(host.notifs[1].tag, "gönderi:123.503"));
+    CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
+    puts("PASS LIVE_DIRECT_WS_1FRAME_WAKE_0FPS_AND_DEDUP_NOTIFICATIONS");
+
+    nui_document_close(doc);
+    topluyo_host_destroy(&host);
+    return 0;
+}

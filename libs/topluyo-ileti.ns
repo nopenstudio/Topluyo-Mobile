@@ -1,0 +1,95 @@
+Fiil oluştur maskele: Yazı Değer, Yazı Anahtar {
+    Temiz: Değer.
+    (Anahtar = "") değil ise { Temiz: Değer, Anahtar, "[GIZLI]" >> Metin'deki değiştir. }
+    Temiz tut.
+}
+
+Fiil oluştur komut: Yazı Yol, Yazı Veri {
+    Yol Json: Yol >> JSON'daki yazı.
+    ("{\"api\":" + Yol Json + ",\"data\":" + Veri + "}") tut. // @wire
+}
+
+Fiil oluştur toplu istek: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Yazı Komutlar {
+    Kod: 0.
+    Gövde: "".
+    Süre: "".
+    (Anahtar = "") değil ise {
+        İstek: Ağ Kolu, "POST", Adres + "/!apis" >> HTTP'deki istek.
+        İstek, "Authorization", "Bearer " + Anahtar >> HTTP'deki başlık yaz.
+        İstek, "Content-Type", "application/json" >> HTTP'deki başlık yaz.
+        İstek, Komutlar >> HTTP'deki gövde yaz.
+        Yanıt: İstek >> HTTP'deki gönder.
+        Kod: Yanıt >> HTTP'deki durum.
+        Kod = 200 ise {
+            Ham: Yanıt >> HTTP'deki gövde.
+            Gövde: Ham, Anahtar, "[GIZLI]" >> Metin'deki değiştir.
+        }
+        Kod = 429 ise {
+            Ham Süre: Yanıt, "Retry-After" >> HTTP'deki başlık.
+            Süre: Ham Süre, Anahtar, "[GIZLI]" >> Metin'deki değiştir.
+        }
+        Yanıt >> HTTP'deki kapat.
+        İstek >> HTTP'deki kapat.
+    }
+    [Kod, Gövde, Süre] tut.
+}
+
+Fiil oluştur yazı alan: Tam Belge, Yazı Anahtar, Yazı Yedek {
+    Son: Yedek.
+    Anahtarlar: Belge >> JSON'daki anahtarlar.
+    Metin Hali: Anahtarlar >> JSON'daki listele.
+    (Metin Hali, "\"" + Anahtar + "\"" >> Metin'deki içerir) = 1 ise {
+        Son: Belge, Anahtar >> JSON'daki alan.
+    }
+    Son tut.
+}
+
+Fiil oluştur tam alan: Tam Belge, Yazı Anahtar, Tam Yedek {
+    Son: Yedek.
+    Anahtarlar: Belge >> JSON'daki anahtarlar.
+    Metin Hali: Anahtarlar >> JSON'daki listele.
+    (Metin Hali, "\"" + Anahtar + "\"" >> Metin'deki içerir) = 1 ise {
+        Son: Belge, Anahtar >> JSON'daki alan.
+    }
+    Son tut.
+}
+
+Fiil oluştur dizi kuyruğu: Liste Kollar {
+    Kuyruk: Koleksiyon'daki Kuyruk'taki kur.
+    Metin Hali: Kollar >> JSON'daki listele.
+    Uzunluk: Metin Hali >> Metin'deki uzunluk.
+    (Uzunluk = 0) değil ise {
+        (Uzunluk = 1) değil ise {
+            (Uzunluk = 2) değil ise {
+                İçerik: Metin Hali, 1, Uzunluk - 2 >> Metin'deki parçala.
+                İç Uzunluk: İçerik >> Metin'deki uzunluk.
+                Konum: 0.
+                Parça: "".
+                (İç Uzunluk = 0) değil ise {
+                    {
+                        Harf: İçerik, Konum, 1 >> Metin'deki parçala.
+                        Harf = "," ise {
+                            (Parça = "") değil ise {
+                                Kol: Parça >> Metin'deki sayıya çevir.
+                                Kuyruk, Kol >> Koleksiyon'daki Kuyruk'taki tam ekle.
+                                Parça: "".
+                            }
+                        }
+                        (Harf = ",") değil ise {
+                            (Harf = " ") değil ise {
+                                Parça: Parça + Harf.
+                            }
+                        }
+                        Konum: Konum + 1.
+                        (Konum = İç Uzunluk) değil ise tekrarla.
+                    }
+                    (Parça = "") değil ise {
+                        Kol: Parça >> Metin'deki sayıya çevir.
+                        Kuyruk, Kol >> Koleksiyon'daki Kuyruk'taki tam ekle.
+                    }
+                }
+            }
+        }
+    }
+    Kuyruk tut.
+}

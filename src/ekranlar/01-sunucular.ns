@@ -1,0 +1,16 @@
+Fiil oluştur sunucuları göster: {
+    "Üst Anahtar" >> alanı aç.
+    "Sunucu Arama" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        "Ekran İçeriği", "sunucular" >> canlı satırları yükle.
+    }
+    Canlı = 0 ise {
+        "Sunucu Rozeti" >> alanı aç.
+        "Ekran İçeriği", "Destek   [2] · ● 18 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Oyun Kulübü · 310 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Siber Güvenlik · 27 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Turkish Developers · 64 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Tasarım Atölyesi · 19 çevrimiçi" >> satır ekle.
+    }
+}
