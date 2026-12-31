@@ -153,7 +153,8 @@ class TopluyoLiveService : Service() {
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, TopluyoLiveService::class.java))
+            val intent = Intent(context, TopluyoLiveService::class.java)
+            context.stopService(intent)
         }
 
         @SuppressLint("WakelockTimeout")
