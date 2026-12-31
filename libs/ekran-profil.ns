@@ -1,0 +1,132 @@
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur profili göster: {
+    "Profil Kimliği" >> alanı aç.
+    "Temalara Git" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        Takma: "kullanıcı takma" >> özel oku.
+        Ad: "kullanıcı adı" >> özel oku.
+        Ad = "" ise { Ad: Takma. }
+        Biyografi: "kullanıcı biyografi" >> özel oku.
+        "Profil Kimliği", Ad + " · @" + Takma + " · " + Biyografi >> satır ekle.
+        "Profil Eylemleri" >> alanı aç.
+        Topluluk: "topluluk sayısı" >> özel oku.
+        Arkadaş: "arkadaş sayısı" >> özel oku.
+        Topluluk = "" ise { Topluluk: "0". }
+        Arkadaş = "" ise { Arkadaş: "0". }
+        "Ekran İçeriği", "İstatistikler · " + Topluluk + " topluluk · " + Arkadaş + " arkadaş" >> satır ekle.
+        "Ekran İçeriği", "Bağlı Topluluklar" >> satır ekle.
+        "Ekran İçeriği", "sunucular" >> canlı satırları yükle.
+    }
+    Canlı = 0 ise {
+        "Profil Kimliği", "Deniz · @deniz · Çevrimiçi" >> satır ekle.
+        "Profil Eylemleri" >> alanı aç.
+        "Ekran İçeriği", "12 Topluluk · 24 Arkadaş · 3 Rozet · 42 Gönderi" >> satır ekle.
+        "Ekran İçeriği", "Rozetler · Kurucu · Geliştirici · Erken Üye" >> satır ekle.
+        "Ekran İçeriği", "Bağlı Topluluklar" >> satır ekle.
+    }
+}
+
+Fiil oluştur temaları göster: {
+    "Kilitli Tema" >> alanı aç.
+    "Ekran İçeriği", "Görünüm ve Temalar" >> satır ekle.
+    "Ekran İçeriği", "Sakin Karbon · Ücretsiz · Aktif Tema" >> satır ekle.
+    "Ekran İçeriği", "Kızıl Gece (Turbo) · İndirilebilir · Kilitli" >> satır ekle.
+    "Ekran İçeriği", "Tema yetkisi sunucu doğrulaması gerektirir (UNVERIFIED_IN_V210)." >> satır ekle.
+}
+
+Fiil oluştur profil değişikliğini kaydet: {
+    Anahtar: "oturum anahtarı" >> özel oku.
+    (canlı mod mu) = 0 ise { "kart durumu", "Bu işlem için canlı oturum açın." >> özel yaz. }
+    (canlı mod mu) = 1 ise {
+        Ad: "Yeni Profil Adı" >> yazı al.
+        Takma: "Yeni Kullanıcı Adı" >> yazı al.
+        Hakkında: "Yeni Biyografi" >> yazı al.
+        Ad = "" ise { Ad: "kullanıcı adı" >> özel oku. }
+        Takma = "" ise { Takma: "kullanıcı takma" >> özel oku. }
+        Hakkında = "" ise { Hakkında: "kullanıcı biyografi" >> özel oku. }
+        Ad Json: Ad >> JSON'daki yazı.
+        Takma Json: Takma >> JSON'daki yazı.
+        Hakkında Json: Hakkında >> JSON'daki yazı.
+        Görsel Json: ("kullanıcı görseli" >> özel oku) >> JSON'daki yazı.
+        Veri: "{\"name\":" + Ad Json + ",\"nick\":" + Takma Json +
+              ",\"about_me\":" + Hakkında Json + ",\"image\":" + Görsel Json + "}". // @wire
+        Adres: "api adresi" >> özel oku.
+        Adres = "" ise { Adres: sunucu adresi. }
+        Yanıt: Adres, Anahtar, "/!api/user/set/profile", Veri >> hesap isteği. // @wire
+        Kaydedildi: 0.
+        Yanıt₁ = 200 ise {
+            Kök: Yanıt₂ >> JSON'daki ayrıştır.
+            İşlem: Kök, 0 >> toplu sonuç.
+            Kaydedildi: İşlem >> başarılı sonuç mu.
+            İşlem >> sonuç kapat.
+            Kök >> JSON'daki kapat.
+        }
+        Kaydedildi = 1 ise {
+            "kart durumu", "Profil güncellendi." >> özel yaz.
+            "giriş aşaması", "başlangıç" >> özel yaz.
+            "başlangıç isteği", "1" >> özel yaz.
+        }
+        Kaydedildi = 0 ise { "kart durumu", "Hata: Profil değişikliği tamamlanamadı." >> özel yaz. }
+    }
+}
+
+// @arayüz
+    Kaydırılabilir Liste oluştur Profil Kimliği: {
+        79 >> yükselt.
+        kapat.
+    }
+    Satır oluştur Profil Eylemleri: {
+        kapat.
+        40 >> yükselt.
+        6 >> boşluk.
+        Düğme oluştur Profil Düzenleme: {
+            "Profili Düzenle" >> metin.
+            Birincil >> rol.
+            Fiil oluştur tıkla: { "Profil Düzenleme Formu" >> alanı aç. }
+        }
+        Düğme oluştur Profil Paylaşma: {
+            "Paylaş" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: { "profil paylaş", "1" >> özel yaz. }
+        }
+    }
+    Kart oluştur Profil Düzenleme Formu: {
+        198 >> yükselt.
+        kapat.
+        Metin Girişi oluştur Yeni Profil Adı: { "Görünen ad" >> metin. }
+        Metin Girişi oluştur Yeni Kullanıcı Adı: { "Kullanıcı adı" >> metin. }
+        Metin Girişi oluştur Yeni Biyografi: { "Biyografi" >> metin. }
+        Düğme oluştur Profil Kaydetme: {
+            "Kaydet" >> metin.
+            Birincil >> rol.
+            Fiil oluştur tıkla: { profil değişikliğini kaydet. }
+        }
+    }
+    // @profil-altı
+    Düğme oluştur Temalara Git: {
+        "Görünüm ve Temalar" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        42 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            "temalar" >> sayfayı çiz.
+        }
+    }
+
+    Düğme oluştur Kilitli Tema: {
+        "Kilitli tema" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        42 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            Yetki: "kizil-gece", 0 >> turbo yetki kontrol.
+            Yetki = 0 ise {
+                "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)" >> bu'daki metin.
+            }
+        }
+    }

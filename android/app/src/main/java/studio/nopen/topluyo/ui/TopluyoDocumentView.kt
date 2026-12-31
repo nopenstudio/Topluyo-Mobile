@@ -23,6 +23,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.OverScroller
 import androidx.annotation.Keep
 import studio.nopen.topluyo.runtime.AndroidScriptHost
+import studio.nopen.topluyo.runtime.DirectLink
 
 @Keep
 private object NativeTopluyoDocument {
@@ -33,6 +34,7 @@ private object NativeTopluyoDocument {
     external fun open(app: ByteArray, libraries: Array<ByteArray>, host: AndroidScriptHost?): Long
     external fun surface(handle: Long, surface: Surface?, width: Int, height: Int, density: Float): Int
     external fun frame(handle: Long, time: Long): Long
+    external fun avatarTargets(handle: Long): ByteArray
     external fun input(handle: Long, action: Int, x: Float, y: Float, key: Int, text: ByteArray?): Int
     external fun focusInfo(handle: Long): Int
     external fun bootstrap(handle: Long): Int
@@ -50,14 +52,26 @@ class TopluyoDocumentView(
     allowNotifications: Boolean = true,
     private val report: (String) -> Unit,
     private val showLoginState: (String) -> Unit,
+    private val showAvatars: (ByteArray, Map<String, String>) -> Unit,
 ) : SurfaceView(context), SurfaceHolder.Callback, AutoCloseable {
+    private val scriptHost = AndroidScriptHost(context.applicationContext, "studio.nopen.topluyo", allowNotifications, ::hostEvent)
     private var handle = NativeTopluyoDocument.open(
         app,
         libraries.toTypedArray(),
-        AndroidScriptHost(context.applicationContext, "studio.nopen.topluyo", allowNotifications, ::hostEvent),
+        scriptHost,
     )
     private val thread = HandlerThread("Topluyo Vulkan").apply { start() }
     private val worker = Handler(thread.looper)
+    private var foregroundSession = false
+    private val direct = DirectLink { payload ->
+        worker.post {
+            if (foregroundSession && handle != 0L && scriptHost.read("giriş aşaması").isEmpty()) {
+                scriptHost.store("bekleyen olay", payload)
+                NativeTopluyoDocument.bootstrap(handle)
+                post { schedule() }
+            }
+        }
+    }
     private var closed = false
     private var surfaceGeneration = 0
     private var loginProgress: String? = null
@@ -112,11 +126,13 @@ class TopluyoDocumentView(
 
     fun resumeRendering() {
         active = true
+        worker.post { foregroundSession = true; syncDirect() }
         attachSurface(holder.surfaceFrame.width(), holder.surfaceFrame.height())
     }
 
     fun pauseRendering() {
         active = false
+        worker.post { foregroundSession = false; direct.update("") }
         send(WINDOW_BLUR)
         scroller.forceFinished(true)
         detachSurface()
@@ -148,6 +164,7 @@ class TopluyoDocumentView(
     private fun detachSurface() {
         surfaceGeneration++
         removeCallbacks(drawFrame)
+        showAvatars(byteArrayOf(), emptyMap())
         bound = false
         if (opened) worker.post { NativeTopluyoDocument.surface(handle, null, 0, 0, density) }
     }
@@ -170,8 +187,11 @@ class TopluyoDocumentView(
         worker.post {
             if (delta != 0f) NativeTopluyoDocument.scroll(handle, x, y, delta)
             val delay = NativeTopluyoDocument.frame(handle, SystemClock.uptimeMillis())
+            val avatars = if (delay >= 0) NativeTopluyoDocument.avatarTargets(handle) else byteArrayOf()
+            val urls = if (avatars.isNotEmpty()) scriptHost.avatarUrls() else emptyMap()
             post {
                 if (closed || generation != surfaceGeneration) return@post
+                showAvatars(avatars, urls)
                 if (delay < 0L) {
                     detachSurface()
                     report("Android Vulkan çizimi durdu.")
@@ -205,10 +225,20 @@ class TopluyoDocumentView(
         }
     }
 
+    private fun syncDirect() {
+        val live = foregroundSession && scriptHost.read("canlı mod") == "1"
+        if (live && scriptHost.read("giriş aşaması").isNotEmpty()) return
+        val key = if (live) scriptHost.read("oturum anahtarı") else ""
+        val channel = if (scriptHost.read("sohbet türü") == "kanal") scriptHost.read("aktif kanal").toLongOrNull() ?: 0 else 0
+        val server = if (channel > 0) scriptHost.read("aktif sunucu").toLongOrNull() ?: 0 else 0
+        direct.update(key, server, channel)
+    }
+
     private fun bootstrap() {
         if (!opened) return
         worker.post {
             val status = NativeTopluyoDocument.bootstrap(handle)
+            syncDirect()
             post {
                 if (!closed && status != 0) {
                     showLoginState("Hata: Oturum açıldı ancak başlangıç verileri yüklenemedi.")
@@ -258,7 +288,7 @@ class TopluyoDocumentView(
             override fun getEditable(): Editable = value
 
             private fun update(success: Boolean): Boolean {
-                if (success) setEditorText(value.toString(), loginField = secret)
+                if (success) setEditorText(value.toString(), loginField = false)
                 return success
             }
 
@@ -328,6 +358,7 @@ class TopluyoDocumentView(
             } finally {
                 bytes?.fill(0)
             }
+            if (action == POINTER_UP || action == KEY_DOWN) syncDirect()
             val kind = NativeTopluyoDocument.focusInfo(handle)
             val current = if (kind != 0 && (requestIme || action == KEY_DOWN)) {
                 NativeTopluyoDocument.focusedText(handle).let { snapshot ->
@@ -369,6 +400,8 @@ class TopluyoDocumentView(
         holder.removeCallback(this)
         val previous = handle
         worker.post {
+            direct.close()
+            handle = 0L
             if (previous != 0L) NativeTopluyoDocument.close(previous)
             thread.quitSafely()
         }

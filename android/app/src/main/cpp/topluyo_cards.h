@@ -5,6 +5,7 @@
 
 enum topluyo_card_action {
     TOPLUYO_ACTION_NONE, TOPLUYO_ACTION_JOIN, TOPLUYO_ACTION_CHANNEL, TOPLUYO_ACTION_VOICE_PREVIEW,
+    TOPLUYO_ACTION_SERVER, TOPLUYO_ACTION_DM,
 };
 
 /* Upgrade the document's retained list entries in place. Their handles still

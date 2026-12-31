@@ -10,6 +10,9 @@ internal object LoginStatus {
     private val messages = setOf(
         Connecting, Validating, "Bağlandı",
         "Hata: Oturum anahtarı boş.",
+        "Hata: E-posta adresinizi girin.",
+        "Hata: Parolanızı girin.",
+        "Hata: Sunucu e-posta ile giriş isteğini reddetti. [GIZLI]",
         "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]",
         "Hata: Panoda geçerli bir oturum anahtarı yok.",
         "Hata: Oturum güvenli biçimde kaydedilemedi.",
@@ -18,6 +21,12 @@ internal object LoginStatus {
         "Hata: Oturum açıldı ancak başlangıç verileri yüklenemedi.",
         "Topluluğa katılmak için canlı oturum açın.", "Topluluğa katılma isteği kabul edildi.",
         "Hata: Topluluk kimliği doğrulanamadı.", "Hata: Topluluğa katılma isteği reddedildi.",
+        "İşlem tamamlanamadı. Alanı kontrol edip yeniden deneyin.",
+        "Geçerli bir Topluyo davet bağlantısı girin.",
+        "Bu işlem için canlı oturum açın.",
+        "Hata: Seçilen kaydın kimliği doğrulanamadı.",
+        "Profil güncellendi.",
+        "Hata: Profil değişikliği tamamlanamadı.",
         "Sesli oda bu önizlemede kullanılamıyor.",
     )
 

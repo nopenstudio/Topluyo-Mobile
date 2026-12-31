@@ -60,18 +60,19 @@ static nui_document_package read_package(const char *path)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 9);
+    CHECK(argc > 2 && argc <= 66);
     nui_document_package app = read_package(argv[1]);
-    nui_document_package libraries[7];
-    for (int i = 0; i < 7; i++) libraries[i] = read_package(argv[i + 2]);
+    const size_t library_count = (size_t)(argc - 2);
+    nui_document_package libraries[64];
+    for (size_t i = 0; i < library_count; i++) libraries[i] = read_package(argv[i + 2]);
     topluyo_host_state host = {0};
     nui_document *document = NULL;
     char diagnostic[512];
-    nui_status status = nui_document_open_hosted(app, libraries, 7, topluyo_configure_host, &host,
+    nui_status status = nui_document_open_hosted(app, libraries, library_count, topluyo_configure_host, &host,
                                                  &document, diagnostic, sizeof(diagnostic));
     if (status != NUI_OK) fprintf(stderr, "Önizleme açılamadı: %s\n", diagnostic);
     free((void *)app.bytes);
-    for (int i = 0; i < 7; i++) free((void *)libraries[i].bytes);
+    for (size_t i = 0; i < library_count; i++) free((void *)libraries[i].bytes);
     CHECK(status == NUI_OK);
     CHECK(nui_document_resize(document, 432, 768, 1) == NUI_OK);
 

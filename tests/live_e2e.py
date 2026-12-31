@@ -46,6 +46,8 @@ class LiveMockServer(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), LiveHandler)
         self.key = secrets.token_urlsafe(24)
+        self.email = f"{secrets.token_hex(8)}@example.test"
+        self.password = secrets.token_urlsafe(24)
         self.routes = []
         self.numeric_channel_ok = False
         self.numeric_group_join_ok = False
@@ -69,6 +71,12 @@ class LiveHandler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_POST(self):
+        if self.path == "/!api/user/login":
+            credentials = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            assert self.headers.get("Authorization") is None
+            assert credentials.get("email") == self.server.email and credentials.get("pass") == self.server.password
+            self.send_json(200, {"status": "success", "data": self.server.key, "message": "login success"})
+            return
         if self.path != "/!apis" or self.headers.get("Authorization") != "Bearer " + self.server.key:
             self.send_json(401, {"status": "error"})
             return
@@ -92,13 +100,19 @@ class LiveHandler(BaseHTTPRequestHandler):
             data = cmd["data"]
             self.server.routes.append(route)
             if route == "/!api/user/info":
-                value = {"id": 7, "nick": "deniz"}
+                value = {"id": 7, "name": "Deniz", "nick": "deniz", "image": "", "about_me": "Topluluk üyesi"}
+                if data.get("nick") == "aylin":
+                    value = {"id": 4, "name": "Aylin", "nick": "aylin"}
             elif route == "/!api/group/list":
-                value = [{"id": 42, "name": "Nopen Canlı Sunucu", "online": 88}]
+                value = [
+                    {"id": 42, "name": "Nopen Canlı Sunucu", "online": 88, "owner_id": 7,
+                     "readonly_member_count": 11, "readonly_joinlist_count": 2},
+                    {"id": 43, "name": "Ortak Topluluk", "owner_id": 20},
+                ] if self.server.login != "empty-account" else []
             elif route == "/!api/message/list/user":
-                value = [{"user_id": 4, "nick": "Aylin", "message_text": "Canlı DM ulaştı!"}]
+                value = [{"user_id": 4, "user_nick": "Aylin", "message_text": "Canlı DM ulaştı!"}]
             elif route == "/!api/user/friends":
-                value = [{"id": 5, "nick": "Mert"}]
+                value = [{"id": 5, "nick": "Mert", "accept": 1, "online": 1}] if self.server.login != "empty-account" else []
             elif route == "/!api/group/popular":
                 value = [{"id": 99, "name": "Açık Kaynak Türkiye", "online": 142}]
             elif route == "/!api/group/join":
@@ -106,13 +120,22 @@ class LiveHandler(BaseHTTPRequestHandler):
                 self.server.numeric_group_join_ok = True
                 value = 99
             elif route == "/!api/channel/list":
-                value = [{"id": 123, "name": "geliştirme"}]
+                assert type(data["group_id"]) is int and data["group_id"] in (42, 43)
+                value = [{"id": 123, "title": "geliştirme", "type": 1}] if data["group_id"] == 42 else [
+                    {"id": 124, "title": "genel", "type": 1},
+                ]
             elif route == "/!api/badge/list":
                 value = [{"id": 1, "name": "Kurucu"}]
             elif route == "/!api/group/online":
                 value = [{"id": 7, "nick": "deniz"}]
             elif route == "/!api/post/list":
                 value = [{"id": 500, "nick": "Kerem", "text": "İlk canlı gönderi"}]
+            elif route == "/!api/message/get/user":
+                assert data["user_id"] == 4
+                value = [{"id": 901, "source_user_id": 4, "text": "DM geçmişi"}]
+            elif route == "/!api/message/send":
+                assert type(data["user_id"]) is int and data["user_id"] == 4
+                value = 902
             elif route == "/!api/post/add":
                 assert type(data["channel_id"]) is int and data["channel_id"] == 123, data
                 self.server.numeric_channel_ok = True
@@ -247,19 +270,19 @@ def main():
         t.start()
         try:
             port = srv.server_port
-            for scenario in ("reject", "empty", "network", "success"):
+            for scenario in ("reject", "empty", "network", "empty-account", "password", "success"):
                 srv.login = scenario
                 res = subprocess.run([
                     str(BUILD / "test-live-e2e"), str(port),
                     f"http://127.0.0.1:{port}", f"ws://127.0.0.1:{port}/!direct",
                     str(BUILD / "Topluyo.app"),
-                    str(BUILD / "arayüz.nbl"), str(BUILD / "bildirim.nbl"),
-                    str(BUILD / "tema-motoru.nbl"), str(BUILD / "topluyo-ileti.nbl"),
-                    str(BUILD / "topluyo-istemci.nbl"), str(BUILD / "topluyo-canlı.nbl"),
-                    str(BUILD / "topluyo-önizleme.nbl"), scenario,
-                ], input=srv.key + "\n", text=True, capture_output=True, timeout=30)
-                assert srv.key not in res.stdout and srv.key not in res.stderr, "Secret leaked in E2E output!"
-                assert res.returncode == 0, res.stdout + res.stderr
+                    *[str(BUILD / name) for name in (BUILD / "topluyo-libraries.txt").read_text().splitlines()],
+                    scenario,
+                ], input="\n".join((srv.key, srv.email, srv.password)) + "\n", text=True, capture_output=True, timeout=30)
+                assert not any(value in stream
+                               for value in (srv.key, srv.password, srv.email)
+                               for stream in (res.stdout, res.stderr)), "Secret leaked in E2E output!"
+                assert res.returncode == 0, res.stdout + res.stderr + f"WS auth={srv.ws_authed} subscription={srv.ws_subscribed}"
                 print(res.stdout.strip(), flush=True)
             assert srv.numeric_channel_ok and srv.numeric_group_join_ok and srv.ws_authed and srv.ws_subscribed
             print("PASS FULL_LIVE_VULKAN_UI_E2E_ALL_6_SCREENS", flush=True)

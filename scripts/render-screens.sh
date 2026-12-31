@@ -32,10 +32,9 @@ ft_libs="${TOPLUYO_RENDER_LIBS:-$(pkg-config --libs freetype2 vulkan)}"
     -L"$engine/build/runtime/build" -lnopen_runtime -Wl,-rpath,"$engine/build/runtime/build" \
     $ft_libs -lssl -lcrypto -lz -pthread -lm -o build/render-screens
 export VK_DRIVER_FILES="${VK_DRIVER_FILES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-build/render-screens "$out_dir" "$font" build/Topluyo.app \
-    'build/arayüz.nbl' build/bildirim.nbl build/tema-motoru.nbl \
-    build/topluyo-ileti.nbl build/topluyo-istemci.nbl \
-    'build/topluyo-canlı.nbl' 'build/topluyo-önizleme.nbl'
+mapfile -t libraries < build/topluyo-libraries.txt
+libraries=("${libraries[@]/#/build/}")
+build/render-screens "$out_dir" "$font" build/Topluyo.app "${libraries[@]}"
 python3 - "$out_dir" <<'PY'
 import struct, sys, zlib
 from pathlib import Path

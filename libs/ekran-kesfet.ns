@@ -1,3 +1,7 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
 Fiil oluştur keşfi göster: {
     "Keşif Afişi" >> alanı aç.
     "Sunucu Arama" >> alanı aç.
@@ -14,3 +18,10 @@ Fiil oluştur keşfi göster: {
         "Ekran İçeriği", "Destek · 18 çevrimiçi" >> satır ekle.
     }
 }
+
+// @arayüz
+    Kart oluştur Keşif Afişi: {
+        118 >> yükselt.
+        kapat.
+        Metin oluştur Keşif Başlığı: { "Toplulukların Buluşma Noktası" >> metin. }
+    }

@@ -58,19 +58,12 @@ kotlin {
     jvmToolchain(17)
 }
 
-val stageTopluyoBundle by tasks.registering(Copy::class) {
+val stageTopluyoBundle by tasks.registering(Sync::class) {
     val buildDirRoot = rootProject.file("../build")
     from(buildDirRoot) {
-        include(
-            "Topluyo.app",
-            "arayüz.nbl",
-            "bildirim.nbl",
-            "tema-motoru.nbl",
-            "topluyo-ileti.nbl",
-            "topluyo-istemci.nbl",
-            "topluyo-canlı.nbl",
-            "topluyo-önizleme.nbl",
-        )
+        val manifest = buildDirRoot.resolve("topluyo-libraries.txt")
+        include("Topluyo.app", "topluyo-libraries.txt")
+        if (manifest.isFile) include(manifest.readLines().filter(String::isNotBlank))
     }
     into(layout.buildDirectory.dir("generated/topluyo-assets/topluyo"))
 }

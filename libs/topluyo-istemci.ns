@@ -99,7 +99,7 @@ Fiil oluştur kişi geçmişi: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Ki�
     Kişi = 0 ise { Geçerli: 0. }
     (Kimlik Metni, "-" >> Metin'deki başlar mı) = 1 ise { Geçerli: 0. }
     Geçerli = 1 ise {
-        İşlem: "/!api/message/get", "{\"user_id\":" + Kimlik Metni + "}" >> komut. // @wire
+        İşlem: "/!api/message/get/user", "{\"user_id\":" + Kimlik Metni + "}" >> komut. // @wire
         Son: Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek.
     }
     Son tut.
@@ -250,4 +250,39 @@ Fiil oluştur ilk olay mı: Tam Geçmiş, Tam Akış, Yazı Kimlik {
         }
     }
     İlk tut.
+}
+
+// V210 Route_User_Login, doğrudan istek zarfı.
+Fiil oluştur parolayla anahtar al: Yazı Adres, Yazı Posta, Yazı Parola {
+    Ağ Kolu: Ağ Yetkisi >> Ağ'daki aç.
+    İstek: Ağ Kolu, "POST", Adres + "/!api/user/login" >> HTTP'deki istek. // @wire
+    Posta Json: Posta >> JSON'daki yazı.
+    Parola Json: Parola >> JSON'daki yazı.
+    İstek, "Content-Type", "application/json" >> HTTP'deki başlık yaz.
+    İstek, ("{\"email\":" + Posta Json + ",\"pass\":" + Parola Json + "}") >> HTTP'deki gövde yaz. // @wire
+    Yanıt: İstek >> HTTP'deki gönder.
+    Kod: Yanıt >> HTTP'deki durum.
+    Anahtar: "".
+    Kod = 200 ise {
+        Ham: Yanıt >> HTTP'deki gövde.
+        (Ham, "{" >> Metin'deki başlar mı) = 1 ise {
+            Kök: Ham >> JSON'daki ayrıştır.
+            (Kök, "status", "" >> yazı alan) = "success" ise { // @wire
+                Anahtar: Kök, "data", "" >> yazı alan. // @wire
+            }
+            Kök >> JSON'daki kapat.
+        }
+    }
+    Yanıt >> HTTP'deki kapat.
+    İstek >> HTTP'deki kapat.
+    Ağ Kolu >> Ağ'daki kapat.
+    [Kod, Anahtar] tut.
+}
+
+Fiil oluştur hesap isteği: Yazı Adres, Yazı Anahtar, Yazı Yol, Yazı Veri {
+    Ağ Kolu: Ağ Yetkisi >> Ağ'daki aç.
+    İşlem: Yol, Veri >> komut.
+    Yanıt: Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek.
+    Ağ Kolu >> Ağ'daki kapat.
+    Yanıt tut.
 }

@@ -83,13 +83,14 @@ static nui_document_package read_package(const char *path)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 13);
+    CHECK(argc > 6 && argc <= 70);
     const char *port_str = argv[1];
     const char *api_url = argv[2];
     const char *ws_url = argv[3];
     nui_document_package app = read_package(argv[4]);
-    nui_document_package libs[7];
-    for (int i = 0; i < 7; i++) libs[i] = read_package(argv[5 + i]);
+    const size_t library_count = (size_t)(argc - 6);
+    nui_document_package libs[64];
+    for (size_t i = 0; i < library_count; i++) libs[i] = read_package(argv[5 + i]);
 
     char secret[128] = {0};
     CHECK(fgets(secret, sizeof(secret), stdin) != NULL);
@@ -105,35 +106,58 @@ int main(int argc, char **argv)
 
     nui_document *doc = NULL;
     char diag[512];
-    nui_status st = nui_document_open_hosted(app, libs, 7, topluyo_configure_host, &host,
+    nui_status st = nui_document_open_hosted(app, libs, library_count, topluyo_configure_host, &host,
                                              &doc, diag, sizeof(diag));
     if (st != NUI_OK) fprintf(stderr, "live open failed: %s\n", diag);
     free((void *)app.bytes);
-    for (int i = 0; i < 7; i++) free((void *)libs[i].bytes);
+    for (size_t i = 0; i < library_count; i++) free((void *)libs[i].bytes);
     CHECK(st == NUI_OK);
     CHECK(nui_document_resize(doc, 432, 768, 1.0f) == NUI_OK);
 
-    /* Enter token, connect in Live Mode, verify input cleared and secret never visible in UI. */
-    nui_handle token_field = find_exact(doc, "Oturum anahtarı");
-    click(doc, "Oturum anahtarı");
+    const char *scenario = argv[argc - 1];
+    const bool password = !strcmp(scenario, "password");
+    const bool empty_account = !strcmp(scenario, "empty-account");
+    const char *credential_field = "Oturum anahtarı";
+    const char *login_button = "Bağlan";
+    char pass[128] = {0};
+    if (password) {
+        char email[128] = {0};
+        CHECK(fgets(email, sizeof(email), stdin) != NULL && fgets(pass, sizeof(pass), stdin) != NULL);
+        email[strcspn(email, "\r\n")] = '\0';
+        pass[strcspn(pass, "\r\n")] = '\0';
+        click(doc, "E-posta adresi");
+        CHECK(nui_document_input(doc, &(nui_input){
+            .action = NUI_TEXT_COMMIT, .text = email, .text_bytes = (uint32_t)strlen(email)
+        }) == NUI_OK);
+        credential_field = "Parola";
+        login_button = "Giriş Yap";
+    } else click(doc, "Cihazlarım");
+    nui_handle token_field = find_exact(doc, credential_field);
+    click(doc, credential_field);
+    const char *credential = password ? pass : secret;
     CHECK(nui_document_input(doc, &(nui_input){
-        .action = NUI_TEXT_COMMIT, .text = secret, .text_bytes = (uint32_t)strlen(secret)
+        .action = NUI_TEXT_COMMIT, .text = credential, .text_bytes = (uint32_t)strlen(credential)
     }) == NUI_OK);
-    const nui_status login = tap(doc, "Bağlan");
-    if (strcmp(argv[12], "success") != 0) {
+    const nui_status login = tap(doc, login_button);
+    if (strcmp(scenario, "success") != 0 && !empty_account && !password) {
         CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
         const char *status = topluyo_host_get_kv(&host, "giriş durumu");
-        if (strcmp(argv[12], "reject") == 0) {
+        if (strcmp(argv[argc - 1], "reject") == 0) {
             CHECK(login == NUI_OK);
+            if (strcmp(status, "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]"))
+                fprintf(stderr, "Login rejection flags: empty=%d invalid=%d http401=%d status_set=%d\n",
+                        !strcmp(status, "Hata: Oturum anahtarı boş."),
+                        !strcmp(status, "Hata: Sunucu yanıtı eksik veya geçersiz. [GIZLI]"),
+                        !strcmp(status, "Hata: HTTP 401. [GIZLI]"), status[0] != '\0');
             CHECK(!strcmp(status, "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]"));
             find_exact(doc, "Bağlan");
             puts("PASS HTTP_200_INNER_ERROR_AND_MASKED_LOGIN_STATE");
-        } else if (strcmp(argv[12], "empty") == 0) {
+        } else if (strcmp(argv[argc - 1], "empty") == 0) {
             CHECK(login == NUI_OK);
             CHECK(!strcmp(status, "Hata: Sunucu yanıtı eksik veya geçersiz. [GIZLI]"));
             puts("PASS HTTP_200_EMPTY_RESULTS_REJECTED");
         } else {
-            CHECK(!strcmp(argv[12], "network"));
+            CHECK(!strcmp(argv[argc - 1], "network"));
             if (login == NUI_OK) {
                 CHECK(!strcmp(status, "Hata: Sunucudan HTTP yanıtı alınamadı. [GIZLI]"));
             } else {
@@ -154,9 +178,32 @@ int main(int argc, char **argv)
     CHECK(check_len == 0);
     CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
     puts("PASS LIVE_LOGIN_AND_SECRET_CLEARED");
+    if (password) {
+        CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, pass) == NUI_OK);
+        puts("PASS EMAIL_PASSWORD_NORMAL_USER_LOGIN");
+    }
 
-    for (unsigned stage = 0; stage < 3; ++stage) click(doc, "Canlı");
+    for (unsigned stage = 0; stage < 2; ++stage) click(doc, "Canlı");
     puts("PASS LIVE_BOOTSTRAP_SEPARATE_DOCUMENT_EVENTS");
+    if (empty_account) {
+        click(doc, "Sunucum");
+        find_exact(doc, "Henüz bir sunucunuz yok");
+        find_exact(doc, "Sunucu Oluştur");
+        CHECK(count_exact(doc, "# geliştirme · 42 çevrimiçi") == 0);
+        click(doc, "DM");
+        find_exact(doc, "Arkadaşlar (0)");
+        click(doc, "Keşfet");
+        find_exact(doc, "Toplulukların Buluşma Noktası");
+        puts("PASS EMPTY_LIVE_ACCOUNT_NO_PREVIEW_SERVER_OR_FRIEND_COUNT");
+        nui_document_close(doc);
+        topluyo_host_destroy(&host);
+        return 0;
+    }
+    if (password) {
+        nui_document_close(doc);
+        topluyo_host_destroy(&host);
+        return 0;
+    }
 
     /* 1. Sunucular (live /!api/group/list) */
     find_exact(doc, "Nopen Canlı Sunucu · 88 çevrimiçi");
@@ -164,21 +211,23 @@ int main(int argc, char **argv)
 
     /* 2. DM + Arkadaşlar (live /!api/message/list/user + /!api/user/friends) */
     click(doc, "DM");
-    find_exact(doc, "Aylin · Canlı DM ulaştı!");
-    click(doc, "Arkadaşlar (2)");
+    find_exact(doc, "Aylin · Canlı DM ulaştı! |@|0");
+    click(doc, "Arkadaşlar (1)");
     find_exact(doc, "Mert · Çevrimiçi");
     puts("PASS LIVE_SCREEN_2_DM_AND_FRIENDS");
 
     /* 3. Sunucum (live active server + honest UNVERIFIED_IN_V210 secondary) */
     click(doc, "Sunucular");
     click(doc, "Sunucum");
-    find_exact(doc, "Nopen Canlı Sunucu · Canlı oturum · # geliştirme");
+    find_exact(doc, "Nopen Canlı Sunucu · 11 üye · 2 istek");
+    click(doc, "Canlı");
+    find_exact(doc, "# geliştirme");
     find_exact(doc, "Etkinlik (Son 24 Saat) · Henüz veri yok");
     puts("PASS LIVE_SCREEN_3_SUNUCUM_AND_UNVERIFIED_V210");
 
     /* 4. Profil (live /!api/user/info + connected servers) */
     click(doc, "Profil");
-    find_exact(doc, "deniz · @deniz · Çevrimiçi");
+    find_exact(doc, "Deniz · @deniz · Topluluk üyesi");
     puts("PASS LIVE_SCREEN_4_PROFIL");
 
     /* 5. Keşfet (live /!api/group/popular) */
@@ -192,8 +241,21 @@ int main(int argc, char **argv)
 
     /* 6. Kanal İçi Sohbet (live /!api/post/list + /!api/post/add numeric channel_id) */
     click(doc, "Sunucular");
-    click(doc, "Sunucum");
-    click(doc, "# geliştirme · 42 çevrimiçi");
+    topluyo_host_set_kv(&host, "aktif sunucu", "43");
+    topluyo_host_set_kv(&host, "aktif sunucu adı", "Ortak Topluluk");
+    topluyo_host_set_kv(&host, "kart hedefi", "kanallar");
+    topluyo_host_set_kv(&host, "giriş aşaması", "kanallar");
+    click(doc, "Canlı");
+    find_exact(doc, "# genel");
+    puts("PASS_SELECTED_LIVE_SERVER_LOADS_ITS_OWN_CHANNELS");
+    topluyo_host_set_kv(&host, "aktif sunucu", "42");
+    topluyo_host_set_kv(&host, "aktif sunucu adı", "Nopen Canlı Sunucu");
+    topluyo_host_set_kv(&host, "aktif kanal", "123");
+    topluyo_host_set_kv(&host, "aktif kanal adı", "geliştirme");
+    topluyo_host_set_kv(&host, "sohbet türü", "kanal");
+    topluyo_host_set_kv(&host, "kart hedefi", "sohbet");
+    topluyo_host_set_kv(&host, "giriş aşaması", "geçmiş");
+    click(doc, "Canlı");
     find_exact(doc, "Kerem · İlk canlı gönderi");
     const char *msg = "Merhaba canlı ğ ü ş ı İ ö ç";
     click(doc, "İleti yaz…");
@@ -209,7 +271,14 @@ int main(int argc, char **argv)
     click(doc, "Canlı");
     uint64_t rev_after = nui_revision(nui_document_ui(doc));
     CHECK(rev_after > rev_before);
-    CHECK(count_exact(doc, "Canlı · Canlı WS iletisi geldi!") == 1);
+    int live_count = count_exact(doc, "Canlı · Canlı WS iletisi geldi!");
+    if (live_count != 1) {
+        fprintf(stderr, "Live count=%d notices=%zu active_chat=%d selected_channel=%d\n",
+                live_count, host.notif_count,
+                !strcmp(topluyo_host_get_kv(&host, "aktif ekran"), "sohbet"),
+                !strcmp(topluyo_host_get_kv(&host, "aktif kanal"), "123"));
+    }
+    CHECK(live_count == 1);
     uint64_t t = 1000;
     for (int i = 0; i < 20; i++) {
         t += 100;
@@ -224,6 +293,21 @@ int main(int argc, char **argv)
     CHECK(!strcmp(host.notifs[1].title, "Topluyo · Bahsetme") && !strcmp(host.notifs[1].tag, "gönderi:123.503"));
     CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
     puts("PASS LIVE_DIRECT_WS_1FRAME_WAKE_0FPS_AND_DEDUP_NOTIFICATIONS");
+
+    topluyo_host_set_kv(&host, "aktif kişi", "4");
+    topluyo_host_set_kv(&host, "aktif kişi adı", "Aylin");
+    topluyo_host_set_kv(&host, "sohbet türü", "dm");
+    topluyo_host_set_kv(&host, "kart hedefi", "sohbet");
+    topluyo_host_set_kv(&host, "giriş aşaması", "kişi geçmişi");
+    click(doc, "Canlı");
+    find_exact(doc, "Aylin · DM geçmişi");
+    click(doc, "İleti yaz…");
+    CHECK(nui_document_input(doc, &(nui_input){
+        .action = NUI_TEXT_COMMIT, .text = "DM testi", .text_bytes = sizeof("DM testi") - 1
+    }) == NUI_OK);
+    CHECK(nui_document_input(doc, &(nui_input){.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER}) == NUI_OK);
+    find_exact(doc, "deniz · DM testi");
+    puts("PASS_LIVE_DM_HISTORY_AND_SEND");
 
     nui_document_close(doc);
     topluyo_host_destroy(&host);

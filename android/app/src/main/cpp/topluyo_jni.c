@@ -1,6 +1,7 @@
 #include <android/native_window_jni.h>
 #include <jni.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +16,7 @@
 #include "nopen_script_api35.h"
 #include "android_script_host.h"
 #include "topluyo_cards.h"
+#include "internal.h"
 
 extern bool npa_tls_android_jni_init(JavaVM *vm, JNIEnv *env);
 
@@ -224,11 +226,10 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_input(JNIEnv *env, jobject ta
                     (*env)->ExceptionClear(env);
                     return -1;
                 }
-                if (allowed && card == TOPLUYO_ACTION_CHANNEL) {
-                    if (topluyo_press(host->document, "Kanal Geçişi") != NUI_OK) return -1;
+                if (allowed && card == TOPLUYO_ACTION_CHANNEL &&
+                    topluyo_press(host->document, "Kanal Geçişi") == NUI_OK) {
                     style_page(host, env);
-                }
-                if (allowed && card == TOPLUYO_ACTION_JOIN) {
+                } else if (allowed) {
                     if (topluyo_press(host->document, "Canlı Olay Düğmesi") != NUI_OK) return -1;
                     style_page(host, env);
                 }
@@ -241,12 +242,12 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_input(JNIEnv *env, jobject ta
     return focus && nui_get_kind(ui, focus, &kind) == NUI_OK && kind == NUI_TEXTBOX;
 }
 
-static bool login_field(nui_context *ui, nui_handle handle)
+static bool named_field(nui_context *ui, nui_handle handle, const char *name)
 {
     char label[NUI_ACCESS_LABEL_LIMIT + 1];
     uint32_t length;
     return handle && nui_get_access_label(ui, handle, label, sizeof(label), &length) == NUI_OK &&
-        strcmp(label, "Oturum Anahtarı") == 0;
+        strcmp(label, name) == 0;
 }
 
 JNIEXPORT jint JNICALL
@@ -258,7 +259,8 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_focusInfo(JNIEnv *env, jobjec
     nui_handle focus = nui_focused(ui);
     nui_kind kind;
     if (!focus || nui_get_kind(ui, focus, &kind) != NUI_OK || kind != NUI_TEXTBOX) return 0;
-    return login_field(ui, focus) ? 2 : 1;
+    if (named_field(ui, focus, "Oturum Anahtarı") || named_field(ui, focus, "Hesap Parolası")) return 2;
+    return 1;
 }
 
 JNIEXPORT jbyteArray JNICALL
@@ -275,13 +277,15 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_focusedText(JNIEnv *env, jobj
     return result;
 }
 
-struct find_login { nui_context *ui; nui_handle handle; };
+struct find_login { nui_context *ui; nui_handle handle, password; };
 
 static void visit_login(void *context, const nui_paint_item_v3 *item)
 {
     struct find_login *find = context;
-    if (item->base.item.kind == NUI_TEXTBOX && login_field(find->ui, item->handle))
+    if (item->base.item.kind == NUI_TEXTBOX && named_field(find->ui, item->handle, "Oturum Anahtarı"))
         find->handle = item->handle;
+    if (item->base.item.kind == NUI_TEXTBOX && named_field(find->ui, item->handle, "Hesap Parolası"))
+        find->password = item->handle;
 }
 
 JNIEXPORT jboolean JNICALL
@@ -296,7 +300,9 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_editText(JNIEnv *env, jobject
     if (edit_login) {
         struct find_login find = {.ui = ui};
         if (nui_visit_v3(ui, visit_login, &find) != NUI_OK) return JNI_FALSE;
+        if (!length && find.password) nui_set_text(ui, find.password, "", 0);
         field = find.handle;
+        if (!field && !length) return JNI_TRUE;
     }
     nui_kind kind;
     if (!field || nui_get_kind(ui, field, &kind) != NUI_OK || kind != NUI_TEXTBOX) return JNI_FALSE;
@@ -323,6 +329,46 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_scroll(JNIEnv *env, jobject t
     nui_scroll(nui_document_ui(from_handle(handle)->document), x, y, delta);
 }
 
+typedef struct {
+    nui_context *ui;
+    char data[8192];
+    size_t length;
+} avatar_snapshot;
+
+static void visit_avatar(void *user, const nui_paint_item_v3 *paint)
+{
+    avatar_snapshot *snapshot = user;
+    nui_context *ui = snapshot->ui;
+    const uint32_t index = nui_slot(ui, paint->handle);
+    if (!index) return;
+    const nui_node *node = &ui->nodes[index];
+    const bool circle = !strcmp(node->label, "Topluyo Daire Görsel");
+    if (!circle && strcmp(node->label, "Topluyo Kare Görsel")) return;
+    const char *title = ui->nodes[node->parent].label;
+    if (!*title || strpbrk(title, "\t\r\n")) return;
+    const nui_rect b = paint->base.item.bounds, clip = paint->base.item.clip;
+    if (clip.width <= 0 || clip.height <= 0) return;
+    const float scale = ui->scale;
+    const size_t left = sizeof(snapshot->data) - snapshot->length;
+    const int used = snprintf(snapshot->data + snapshot->length, left,
+        "%d\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\n", circle,
+        b.x * scale, b.y * scale, b.width * scale, b.height * scale,
+        clip.x * scale, clip.y * scale, clip.width * scale, clip.height * scale, title);
+    if (used > 0 && (size_t)used < left) snapshot->length += (size_t)used;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_avatarTargets(JNIEnv *env, jobject target, jlong handle)
+{
+    (void)target;
+    avatar_snapshot snapshot = {.ui = nui_document_ui(from_handle(handle)->document)};
+    nui_visit_v3(snapshot.ui, visit_avatar, &snapshot);
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)snapshot.length);
+    if (result && snapshot.length)
+        (*env)->SetByteArrayRegion(env, result, 0, (jsize)snapshot.length, (const jbyte *)snapshot.data);
+    return result;
+}
+
 JNIEXPORT jint JNICALL
 Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_bootstrap(JNIEnv *env, jobject target, jlong handle)
 {
@@ -339,4 +385,94 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_close(JNIEnv *env, jobject ta
 {
     (void)target;
     close_doc(env, from_handle(handle));
+}
+
+/* Separate from the document VM so a quiet socket never blocks input or rendering. */
+typedef struct {
+    npa_system_host *system;
+    nopen_api_ctx_t *api;
+    npa_handle network, socket;
+} direct_link;
+
+static void direct_link_close(direct_link *link)
+{
+    if (link->api) {
+        if (link->socket) npa_ws_close(link->api, link->socket, 1000, (npa_span){0}, 200);
+        if (link->network) npa_close(link->api, link->network);
+        npa_destroy(link->api);
+    }
+    if (link->system) npa_system_host_destroy(link->system);
+    free(link);
+}
+
+JNIEXPORT jlong JNICALL
+Java_studio_nopen_topluyo_runtime_NativeDirectLink_open(JNIEnv *env, jobject instance, jbyteArray secret,
+                                                       jlong server, jlong channel)
+{
+    (void)instance;
+    static const char host[] = "topluyo.com";
+    static const char url[] = "wss://topluyo.com/!direct";
+    const jsize length = (*env)->GetArrayLength(env, secret);
+    if (length <= 0 || length > 1024 || server < 0 || channel < 0) return 0;
+    direct_link *link = calloc(1, sizeof(*link));
+    if (!link) return 0;
+    npa_host base = {0};
+    if (npa_system_host_create(NULL, NULL, false, &link->system, &base) != NPA_OK) {
+        direct_link_close(link);
+        return 0;
+    }
+    base.authorize = authorize_topluyo;
+    link->api = npa_create(&base, 0, NULL, 0);
+    npa_net_allow_rule rule = {
+        .host_pattern = {host, sizeof(host) - 1}, .port_min = 443, .port_max = 443,
+        .protocols = NPA_NET_PROTO_WSS,
+    };
+    if (!link->api || npa_net_allow(link->api, rule) != NPA_OK ||
+        npa_open(link->api, NPA_NETWORK, &link->network) != NPA_OK ||
+        npa_ws_connect(link->api, link->network, (npa_span){url, sizeof(url) - 1},
+                       (npa_span){0}, 5000, &link->socket) != NPA_OK) {
+        direct_link_close(link);
+        return 0;
+    }
+
+    char key[1024];
+    (*env)->GetByteArrayRegion(env, secret, 0, length, (jbyte *)key);
+    const bool authenticated = !(*env)->ExceptionCheck(env) &&
+        npa_ws_send(link->api, link->socket, false, (npa_span){key, (size_t)length}, 3000) == NPA_OK;
+    volatile char *wipe = key;
+    for (jsize i = 0; i < length; ++i) wipe[i] = 0;
+    char scope[48];
+    const int count = snprintf(scope, sizeof(scope), "%lld,%lld", (long long)server, (long long)channel);
+    if (!authenticated || count <= 0 || (size_t)count >= sizeof(scope) ||
+        npa_ws_send(link->api, link->socket, false, (npa_span){scope, (size_t)count}, 1000) != NPA_OK) {
+        direct_link_close(link);
+        return 0;
+    }
+    return (jlong)(intptr_t)link;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_studio_nopen_topluyo_runtime_NativeDirectLink_receive(JNIEnv *env, jobject instance, jlong handle)
+{
+    (void)instance;
+    direct_link *link = (direct_link *)(intptr_t)handle;
+    npa_ws_event event = NPA_WS_EVENT_TIMEOUT;
+    npa_buf data = {0};
+    const npa_status status = npa_ws_recv(link->api, link->socket, 400, &event, &data);
+    jbyteArray result = NULL;
+    if ((status == NPA_OK || status == NPA_EMPTY) && event != NPA_WS_EVENT_CLOSED) {
+        const jsize count = event == NPA_WS_EVENT_TEXT && data.len <= 8192 ? (jsize)data.len : 0;
+        result = (*env)->NewByteArray(env, count);
+        if (result && count) (*env)->SetByteArrayRegion(env, result, 0, count, (const jbyte *)data.data);
+    }
+    npa_buf_free(&data);
+    return result;
+}
+
+JNIEXPORT void JNICALL
+Java_studio_nopen_topluyo_runtime_NativeDirectLink_close(JNIEnv *env, jobject instance, jlong handle)
+{
+    (void)env;
+    (void)instance;
+    direct_link_close((direct_link *)(intptr_t)handle);
 }

@@ -1,0 +1,160 @@
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur oluşturmayı göster: {
+    "Ekran İçeriği" >> alanı kapat.
+    "Yapım İşlemleri" >> alanı aç.
+}
+
+Fiil oluştur oluşturma isteğini gönder: {
+    Girdi: ("İşlem Girdisi" >> yazı al) >> Metin'deki kırp.
+    Açıklama: "Sunucu Açıklaması" >> yazı al.
+    Eylem: "oluşturma eylemi" >> özel oku.
+    Anahtar: "oturum anahtarı" >> özel oku.
+    Yol: "".
+    Veri: "".
+    Hata: "İşlem tamamlanamadı. Alanı kontrol edip yeniden deneyin.".
+    (Girdi = "") değil ise {
+        Girdi Json: Girdi >> JSON'daki yazı.
+        Eylem = "sunucu" ise {
+            Yol: "/!api/group/add". // @wire
+            Açıklama Json: Açıklama >> JSON'daki yazı.
+            Veri: "{\"name\":" + Girdi Json + ",\"description\":" + Açıklama Json + "}". // @wire
+        }
+        Eylem = "sohbet" ise {
+            Yol: "/!api/user/info". // @wire
+            Veri: "{\"nick\":" + Girdi Json + "}". // @wire
+        }
+        Eylem = "davet" ise {
+            Kod: "".
+            Başlangıç: "https://topluyo.com/".
+            (Girdi, "https://app.topluyo.com/" >> Metin'deki başlar mı) = 1 ise {
+                Başlangıç: "https://app.topluyo.com/".
+            }
+            (Girdi, Başlangıç >> Metin'deki başlar mı) = 1 ise {
+                Uzunluk: Başlangıç >> Metin'deki uzunluk.
+                Artan: (Girdi >> Metin'deki uzunluk) - Uzunluk.
+                Kod: Girdi, Uzunluk, Artan >> Metin'deki parçala.
+            }
+            (Kod = "") değil ise {
+                (Kod, "/" >> Metin'deki içerir) = 0 ise {
+                    (Kod, "?" >> Metin'deki içerir) = 0 ise {
+                        (Kod, "#" >> Metin'deki içerir) = 0 ise {
+                            Kod Json: Kod >> JSON'daki yazı.
+                            Yol: "/!api/group/join". // @wire
+                            Veri: "{\"group_nick\":" + Kod Json + "}". // @wire
+                        }
+                    }
+                }
+            }
+            Yol = "" ise { Hata: "Geçerli bir Topluyo davet bağlantısı girin.". }
+        }
+    }
+    (canlı mod mu) = 0 ise { Hata: "Bu işlem için canlı oturum açın.". }
+    Sonuç: 0.
+    (canlı mod mu) = 1 ise {
+        (Yol = "") değil ise {
+            Adres: "api adresi" >> özel oku.
+            Adres = "" ise { Adres: sunucu adresi. }
+            Yanıt: Adres, Anahtar, Yol, Veri >> hesap isteği.
+            Yanıt₁ = 200 ise {
+                Kök: Yanıt₂ >> JSON'daki ayrıştır.
+                İşlem: Kök, 0 >> toplu sonuç.
+                (İşlem >> başarılı sonuç mu) = 1 ise {
+                    Eylem = "sohbet" ise {
+                        Kişi: İşlem, "data" >> JSON'daki alan. // @wire
+                        Kimlik: Kişi, "id", 0 >> tam alan. // @wire
+                        (Kimlik = 0) değil ise {
+                            "aktif kişi", (Kimlik >> Metin'deki tamı yaz) >> özel yaz.
+                            "aktif kişi adı", Girdi >> özel yaz.
+                            "sohbet türü", "dm" >> özel yaz.
+                            "sohbet dönüşü", "oluştur" >> özel yaz.
+                            "kanal veri", "" >> özel yaz.
+                            "giriş aşaması", "kişi geçmişi" >> özel yaz.
+                            "kart hedefi", "sohbet" >> özel yaz.
+                            Sonuç: 1.
+                        }
+                        Kişi >> JSON'daki kapat.
+                    }
+                    (Eylem = "sohbet") değil ise {
+                        "giriş aşaması", "başlangıç" >> özel yaz.
+                        "kart hedefi", "sunucular" >> özel yaz.
+                        Sonuç: 1.
+                    }
+                }
+                İşlem >> sonuç kapat.
+                Kök >> JSON'daki kapat.
+            }
+        }
+    }
+    Sonuç = 1 ise {
+        "İşlem Girdisi" >> alanı temizle.
+        "Sunucu Açıklaması" >> alanı temizle.
+        "başlangıç isteği", "1" >> özel yaz.
+    }
+    Sonuç = 0 ise { "kart durumu", Hata >> özel yaz. }
+}
+
+// @arayüz
+    Kart oluştur Yapım İşlemleri: {
+        192 >> yükselt.
+        kapat.
+        Metin oluştur Yapım Başlığı: { "Oluştur veya katıl" >> metin. }
+        Düğme oluştur Sunucu Yapma Seçimi: {
+            "Sunucu Oluştur" >> metin.
+            392 >> genişlet.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "oluşturma eylemi", "sunucu" >> özel yaz.
+                "İşlem Girdisi" >> alanı temizle.
+                "Yapım Formu" >> alanı aç.
+                "Sunucu Açıklaması" >> alanı aç.
+            }
+        }
+        Düğme oluştur Sohbet Başlat Seçimi: {
+            "Sohbet Başlat" >> metin.
+            392 >> genişlet.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "oluşturma eylemi", "sohbet" >> özel yaz.
+                "İşlem Girdisi" >> alanı temizle.
+                "Yapım Formu" >> alanı aç.
+                "Sunucu Açıklaması" >> alanı kapat.
+            }
+        }
+        Düğme oluştur Davetle Katıl Seçimi: {
+            "Davet Bağlantısıyla Katıl" >> metin.
+            392 >> genişlet.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "oluşturma eylemi", "davet" >> özel yaz.
+                "İşlem Girdisi" >> alanı temizle.
+                "Yapım Formu" >> alanı aç.
+                "Sunucu Açıklaması" >> alanı kapat.
+            }
+        }
+    }
+    Kart oluştur Yapım Formu: {
+        156 >> yükselt.
+        kapat.
+        Metin Girişi oluştur İşlem Girdisi: {
+            "İşlem bilgisi" >> metin.
+        }
+        Metin Girişi oluştur Sunucu Açıklaması: {
+            "Açıklama (isteğe bağlı)" >> metin.
+            kapat.
+        }
+        Düğme oluştur İşlemi Onayla: {
+            "Devam Et" >> metin.
+            Birincil >> rol.
+            Fiil oluştur tıkla: { oluşturma isteğini gönder. }
+        }
+    }
+
+// @güncelleme
+("aktif ekran" >> özel oku) = "oluştur" ise {
+    Eylem: "oluşturma eylemi" >> özel oku.
+    Eylem = "sunucu" ise { "Sunucu adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
+    Eylem = "sohbet" ise { "Kullanıcı adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
+    Eylem = "davet" ise { "Topluyo davet bağlantısı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
+}

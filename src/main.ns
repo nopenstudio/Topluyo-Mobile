@@ -1,19 +1,16 @@
 kat "arayüz".
 kat "temamotoru".
 kat "topluyocanlı".
-kat "topluyoönizleme".
 
 Pencere oluştur Topluyo: {
     Uygulama Teması: varsayılan tema.
     Uygulama Teması₂ >> renk düzeni.
 
-    Metin oluştur Marka Adı: {
-        "Topluyo" >> metin.
-        "smile" >> ikon.
-        15987958 >> renk.
-    }
     Düğme oluştur Canlı Olay Düğmesi: {
         "Canlı" >> metin.
+        Sağ Üst Köşe >> sabitle.
+        1 >> yükselt.
+        1 >> genişlet.
         Hayalet >> rol.
         kapat.
         Fiil oluştur tıkla: {
@@ -21,18 +18,13 @@ Pencere oluştur Topluyo: {
             (Katılım = "") değil ise { Katılım >> canlı topluluğa katıl. }
             Katılım = "" ise {
                 Aşama: "giriş aşaması" >> özel oku.
-                Aşama = "bağlantı" ise {
-                    "giriş aşaması", "" >> özel yaz.
-                    Aşama: "".
-                }
+                Aşama = "sahiplik" ise { canlı sahipliği yükle. }
                 (Aşama = "") değil ise {
-                    Aşama >> başlangıcı sürdür.
-                    Aşama = "başlangıç" ise {
-                        ("aktif ekran" >> özel oku) = "sunucular" ise {
-                            "Ekran İçeriği" >> alanı temizle.
-                            sunucuları göster.
-                        }
-                    }
+                    (Aşama = "sahiplik") değil ise { Aşama >> başlangıcı sürdür. }
+                    Sayfa: "kart hedefi" >> özel oku.
+                    "kart hedefi", "" >> özel yaz.
+                    Sayfa = "" ise { Sayfa: "aktif ekran" >> özel oku. }
+                    Sayfa >> sayfayı çiz.
                     (("giriş aşaması" >> özel oku) = "") değil ise { "başlangıç isteği", "1" >> özel yaz. }
                 }
                 Aşama = "" ise {
@@ -48,248 +40,5 @@ Pencere oluştur Topluyo: {
         }
     }
 
-    Kart oluştur Giriş Ekranı: {
-        320 >> yükselt.
-        16 >> iç boşluk.
-        12 >> boşluk.
-        Metin oluştur Giriş Başlığı: { "Topluyo cihaz anahtarıyla bağlan" >> metin. }
-        Şifre Girişi oluştur Oturum Anahtarı: { "Oturum anahtarı" >> metin. }
-        Düğme oluştur Panodan Al: {
-            "Yapıştır" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: { "pano isteği", "1" >> özel yaz. }
-        }
-        Düğme oluştur Bağlanma: {
-            "Bağlan" >> metin.
-            Birincil >> rol.
-            360 >> genişlet.
-            Fiil oluştur tıkla: {
-                Oturum Şifresi: "Oturum Anahtarı" >> yazı al.
-                "Oturum Anahtarı" >> alanı temizle.
-                Sonuç: Oturum Şifresi >> canlı oturum kur.
-                Sonuç₁ = 1 ise {
-                    "aktif ekran", "sunucular" >> özel yaz.
-                    "Canlı Olay Düğmesi" >> alanı aç.
-                    ekranı sıfırla.
-                    sunucuları göster.
-                    "başlangıç isteği", "1" >> özel yaz.
-                }
-            }
-        }
-        Düğme oluştur Önizleme: {
-            "Önizleme Modu" >> metin.
-            İkincil >> rol.
-            360 >> genişlet.
-            Fiil oluştur tıkla: {
-                "canlı mod", "0" >> özel yaz.
-                "giriş aşaması", "" >> özel yaz.
-                "önizleme kanal", "" >> özel yaz.
-                "aktif ekran", "sunucular" >> özel yaz.
-                "Canlı Olay Düğmesi" >> alanı kapat.
-                ekranı sıfırla.
-                sunucuları göster.
-            }
-        }
-    }
-
-    Satır oluştur Sunucu Anahtarı: {
-        40 >> yükselt.
-        6 >> boşluk.
-        kapat.
-        Düğme oluştur Sunucularım Sekmesi: {
-            "Sunucularım" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "sunucular" >> özel yaz.
-                ekranı sıfırla.
-                sunucuları göster.
-            }
-        }
-        Düğme oluştur Sunucum Sekmesi: {
-            "Sunucum" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "sunucum" >> özel yaz.
-                ekranı sıfırla.
-                sunucumu göster.
-            }
-        }
-    }
-
-    Satır oluştur Mesaj Anahtarı: {
-        40 >> yükselt.
-        6 >> boşluk.
-        kapat.
-        Düğme oluştur Mesajlar Sekmesi: {
-            "Mesajlar" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "dm" >> özel yaz.
-                ekranı sıfırla.
-                mesajları göster.
-            }
-        }
-        Düğme oluştur Arkadaşlar Sekmesi: {
-            "Arkadaşlar (2)" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "arkadaşlar" >> özel yaz.
-                ekranı sıfırla.
-                arkadaşları göster.
-            }
-        }
-    }
-
-    Kart oluştur Keşif Afişi: {
-        118 >> yükselt.
-        kapat.
-        Metin oluştur Keşif Başlığı: { "Toplulukların Buluşma Noktası" >> metin. }
-    }
-
-    Metin Girişi oluştur Sunucu Arama: {
-        "Sunucu ara..." >> metin.
-        kapat.
-    }
-
-    Kaydırılabilir Liste oluştur Ekran İçeriği: {
-        494 >> yükselt.
-        kapat.
-    }
-
-    Düğme oluştur Kanal Geçişi: {
-        "# geliştirme · 42 çevrimiçi" >> metin.
-        Birincil >> rol.
-        392 >> genişlet.
-        42 >> yükselt.
-        kapat.
-        Fiil oluştur tıkla: {
-            "aktif ekran", "sohbet" >> özel yaz.
-            ekranı sıfırla.
-            sohbeti göster.
-        }
-    }
-
-    Düğme oluştur Temalara Git: {
-        "Görünüm ve Temalar" >> metin.
-        İkincil >> rol.
-        392 >> genişlet.
-        42 >> yükselt.
-        kapat.
-        Fiil oluştur tıkla: {
-            "aktif ekran", "temalar" >> özel yaz.
-            ekranı sıfırla.
-            temaları göster.
-        }
-    }
-
-    Düğme oluştur Kilitli Tema: {
-        "Kilitli tema" >> metin.
-        İkincil >> rol.
-        392 >> genişlet.
-        42 >> yükselt.
-        kapat.
-        Fiil oluştur tıkla: {
-            Yetki: "kizil-gece", 0 >> turbo yetki kontrol.
-            Yetki = 0 ise {
-                "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)" >> bu'daki metin.
-            }
-        }
-    }
-
-    Düğme oluştur Kanallara Dön: {
-        "<" >> metin.
-        Sol Üst Köşe >> sabitle.
-        kapat.
-        İkincil >> rol.
-        52 >> genişlet.
-        Fiil oluştur tıkla: {
-            "aktif ekran", "sunucum" >> özel yaz.
-            ekranı sıfırla.
-            sunucumu göster.
-        }
-    }
-    Metin oluştur Ek Bilgisi: {
-        "Bu kanalda dosya ekleme kullanılamıyor." >> metin.
-        kapat.
-    }
-
-    Satır oluştur Sohbet İşlemleri: {
-        42 >> yükselt.
-        6 >> boşluk.
-        Alt Orta >> sabitle.
-        kapat.
-        Düğme oluştur Ekleme: {
-            "+" >> metin.
-            İkincil >> rol.
-            44 >> genişlet.
-            Fiil oluştur tıkla: { "Ek Bilgisi" >> alanı aç. }
-        }
-        Metin Girişi oluştur İleti Kutusu: {
-            "İleti yaz…" >> metin.
-            242 >> genişlet.
-            Fiil oluştur gönder: { ileti gönder. }
-        }
-        Düğme oluştur Gönderme: {
-            "Gönder" >> metin.
-            Birincil >> rol.
-            86 >> genişlet.
-            Fiil oluştur tıkla: { ileti gönder. }
-        }
-    }
-
-    Izgara oluştur Alt Menü: {
-        5 >> sütun.
-        58 >> yükselt.
-        4 >> boşluk.
-        Alt Orta >> sabitle.
-        kapat.
-        Düğme oluştur Sunucu Sekmesi: {
-            "Sunucular" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "sunucular" >> özel yaz.
-                ekranı sıfırla.
-                sunucuları göster.
-            }
-        }
-        Düğme oluştur Mesaj Sekmesi: {
-            "DM" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "dm" >> özel yaz.
-                ekranı sıfırla.
-                mesajları göster.
-            }
-        }
-        Düğme oluştur Oluşturma: {
-            "Oluştur +" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "oluştur" >> özel yaz.
-                ekranı sıfırla.
-                "Ekran İçeriği", "Oluştur veya katıl" >> satır ekle.
-                "Ekran İçeriği", "Sunucu oluştur" >> satır ekle.
-                "Ekran İçeriği", "Sohbet başlat" >> satır ekle.
-                "Ekran İçeriği", "Davet bağlantısıyla katıl" >> satır ekle.
-            }
-        }
-        Düğme oluştur Keşif Sekmesi: {
-            "Keşfet" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "keşfet" >> özel yaz.
-                ekranı sıfırla.
-                keşfi göster.
-            }
-        }
-        Düğme oluştur Profil Sekmesi: {
-            "Profil" >> metin.
-            İkincil >> rol.
-            Fiil oluştur tıkla: {
-                "aktif ekran", "profil" >> özel yaz.
-                ekranı sıfırla.
-                profili göster.
-            }
-        }
-    }
+    // @bileşenler
 }

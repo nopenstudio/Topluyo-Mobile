@@ -164,22 +164,23 @@ static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, n
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 11);
+    CHECK(argc > 4 && argc <= 68);
     CHECK(setlocale(LC_CTYPE, "C.UTF-8") != NULL);
     const char *out_dir = argv[1];
     const char *font_path = argv[2];
     nui_document_package app = read_package(argv[3]);
-    nui_document_package libs[7];
-    for (int i = 0; i < 7; i++) libs[i] = read_package(argv[4 + i]);
+    const size_t library_count = (size_t)(argc - 4);
+    nui_document_package libs[64];
+    for (size_t i = 0; i < library_count; i++) libs[i] = read_package(argv[4 + i]);
 
     topluyo_host_state host = {0};
     nui_document *doc = NULL;
     char diag[512];
-    nui_status st = nui_document_open_hosted(app, libs, 7, topluyo_configure_host, &host,
+    nui_status st = nui_document_open_hosted(app, libs, library_count, topluyo_configure_host, &host,
                                              &doc, diag, sizeof(diag));
     if (st != NUI_OK) fprintf(stderr, "open failed: %s\n", diag);
     free((void *)app.bytes);
-    for (int i = 0; i < 7; i++) free((void *)libs[i].bytes);
+    for (size_t i = 0; i < library_count; i++) free((void *)libs[i].bytes);
     CHECK(st == NUI_OK);
 
     preview_canvas canvas = {0};
@@ -204,6 +205,12 @@ int main(int argc, char **argv)
     click(doc, "Oluştur");
     topluyo_style_page(doc, "oluştur", true);
     find(doc, "Oluştur veya katıl");
+    find(doc, "Sunucu Oluştur");
+    find(doc, "Sohbet Başlat");
+    find(doc, "Davet Bağlantısıyla Katıl");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-07-olustur", &clock_ms);
+    click(doc, "Sunucu Oluştur");
+    find(doc, "Sunucu adı");
     puts("PASS CREATE_NAVIGATION_HAS_ITS_OWN_SCREEN");
 
     click(doc, "DM");
@@ -253,6 +260,6 @@ int main(int argc, char **argv)
     canvas_close(&canvas);
     nui_document_close(doc);
     topluyo_host_destroy(&host);
-    puts("PASS LAVAPIPE_6_SCREENS_1080x1920_AND_0FPS");
+    puts("PASS LAVAPIPE_7_SCREENS_1080x1920_AND_0FPS");
     return 0;
 }

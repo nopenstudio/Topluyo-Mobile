@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -35,44 +36,91 @@ internal class AndroidScriptHost(
         .digest(projectId.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val store = PrivateProjectStore(context, namespace)
+    private var pendingDirectFrame = ""
 
     fun visualPage(): String {
         val page = read("aktif ekran")
-        if (page !in setOf("sunucular", "sunucum", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar")) {
+        if (page !in setOf("sunucular", "sunucum", "kanallar", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar")) {
             return ""
         }
         return (if (read("canlı mod") == "1") "1" else "0") + page
     }
 
+    private fun rows(key: String, index: Int): List<JSONObject> = runCatching {
+        val response = JSONObject(read(key))
+        check(response.optString("status") == "success")
+        val result = response.getJSONObject("data").getJSONObject(index.toString())
+        check(result.optString("status") == "success")
+        val items = result.optJSONArray("data") ?: return@runCatching emptyList()
+        (0 until items.length()).mapNotNull(items::optJSONObject)
+    }.getOrDefault(emptyList())
+
+    fun avatarUrls(): Map<String, String> {
+        if (read("canlı mod") != "1") return emptyMap()
+        return when (read("aktif ekran")) {
+            "sunucular" -> rows("başlangıç veri", 0).associate { it.optString("name") to it.optString("image") }
+            "keşfet" -> rows("başlangıç veri", 4).associate { it.optString("name") to it.optString("image") }
+            "dm" -> rows("başlangıç veri", 1).associate { it.optString("user_nick") to it.optString("user_image") }
+            "arkadaşlar" -> rows("başlangıç veri", 2).associate { it.optString("nick") to it.optString("image") }
+            "profil" -> {
+                val label = read("kullanıcı adı").ifBlank { read("kullanıcı takma") }
+                mapOf(label to read("kullanıcı görseli"))
+            }
+            else -> emptyMap()
+        }
+    }
+
     fun cardAction(action: Int, label: ByteArray): Boolean {
+        val title = label.toString(Charsets.UTF_8)
+        val live = read("canlı mod") == "1"
         if (action == 3) {
             uiEvent?.invoke("kart durumu", "Sesli oda bu önizlemede kullanılamıyor.")
             return false
         }
-        val title = label.toString(Charsets.UTF_8)
-        if (action == 2) {
-            return read("canlı mod") != "1" &&
-                title in setOf("# duyurular", "# genel", "# geliştirme") &&
-                store("önizleme kanal", title.removePrefix("# "))
-        }
-        if (action != 1) return false
-        if (read("canlı mod") != "1") {
-            uiEvent?.invoke("kart durumu", "Topluluğa katılmak için canlı oturum açın.")
+        if (!live) {
+            if (action == 2 && title in setOf("# duyurular", "# genel", "# geliştirme")) {
+                return store("önizleme kanal", title.removePrefix("# "))
+            }
+            if (action == 1) uiEvent?.invoke("kart durumu", "Topluluğa katılmak için canlı oturum açın.")
             return false
         }
-        val id = runCatching {
-            val response = JSONObject(read("başlangıç veri"))
-            check(response.optString("status") == "success")
-            val result = response.getJSONObject("data").getJSONObject("4")
-            check(result.optString("status") == "success")
-            val groups = result.getJSONArray("data")
-            (0 until groups.length()).map(groups::getJSONObject)
-                .filter { it.optString("name") == title }
-                .single().getLong("id").takeIf { it > 0 }
-        }.getOrNull()
-        if (id != null && store("katılacak sunucu", id.toString())) return true
-        uiEvent?.invoke("kart durumu", "Hata: Topluluk kimliği doğrulanamadı.")
-        return false
+
+        val page = read("aktif ekran")
+        val selected = when (action) {
+            1 -> rows("başlangıç veri", 4).singleOrNull { it.optString("name") == title }
+            2 -> rows("sunucu veri", 0).singleOrNull {
+                it.optString("title") == title.removePrefix("# ") && it.optInt("type", 1) == 1
+            }
+            4 -> rows("başlangıç veri", 0).singleOrNull { it.optString("name") == title }
+            5 -> {
+                if (page == "arkadaşlar") rows("başlangıç veri", 2).singleOrNull {
+                    it.optString("nick") == title && it.optInt("accept") == 1
+                } else rows("başlangıç veri", 1).singleOrNull { it.optString("user_nick") == title }
+            }
+            else -> null
+        }
+        val id = selected?.optLong(if (action == 5 && page != "arkadaşlar") "user_id" else "id") ?: 0
+        if (id <= 0) {
+            uiEvent?.invoke("kart durumu", "Hata: Seçilen kaydın kimliği doğrulanamadı.")
+            return false
+        }
+
+        return when (action) {
+            1 -> store("katılacak sunucu", id.toString())
+            2 -> store("aktif kanal", id.toString()) &&
+                store("aktif kanal adı", title.removePrefix("# ")) &&
+                store("sohbet türü", "kanal") && store("sohbet dönüşü", page) &&
+                store("kanal veri", "") && store("giriş aşaması", "geçmiş") &&
+                store("kart hedefi", "sohbet")
+            4 -> store("aktif sunucu", id.toString()) &&
+                store("aktif sunucu adı", title) && store("sunucu veri", "") &&
+                store("giriş aşaması", "kanallar") && store("kart hedefi", "kanallar")
+            5 -> store("aktif kişi", id.toString()) && store("aktif kişi adı", title) &&
+                store("sohbet türü", "dm") && store("sohbet dönüşü", page) &&
+                store("kanal veri", "") && store("giriş aşaması", "kişi geçmişi") &&
+                store("kart hedefi", "sohbet")
+            else -> false
+        }
     }
 
     fun androidCall(operation: Int, arguments: Array<ByteArray>, options: Int): ByteArray = runCatching {
@@ -84,6 +132,7 @@ internal class AndroidScriptHost(
             2 -> read(values[0]).toByteArray(Charsets.UTF_8)
             3 -> {
                 val key = values[0]
+                if (key == "profil paylaş") return@runCatching result(shareProfile())
                 if (uiEvent != null && key in setOf("giriş durumu", "pano isteği", "başlangıç isteği", "kart durumu")) {
                     uiEvent.invoke(key, values[1])
                     result(true)
@@ -92,6 +141,15 @@ internal class AndroidScriptHost(
             else -> byteArrayOf()
         }
     }.getOrDefault(byteArrayOf())
+
+    private fun shareProfile(): Boolean {
+        val nick = if (read("canlı mod") == "1") read("kullanıcı takma") else "deniz"
+        if (nick.isBlank()) return false
+        val link = "https://topluyo.com/@${Uri.encode(nick)}"
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+        val chooser = Intent.createChooser(send, "Topluyo profilini paylaş").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(chooser) }.isSuccess
+    }
 
     fun post(title: String, body: String, group: String, id: String, sound: Boolean, vibration: Boolean): Boolean {
         val notifications = manager ?: return false
@@ -140,8 +198,19 @@ internal class AndroidScriptHost(
         return true
     }
 
-    fun store(key: String, value: String): Boolean = store.write(key, value)
-    fun read(key: String): String = store.read(key).orEmpty()
+    fun store(key: String, value: String): Boolean {
+        if (key == "bekleyen olay") {
+            pendingDirectFrame = value
+            return true
+        }
+        return store.write(key, value)
+    }
+
+    fun read(key: String): String = when (key) {
+        "bekleyen olay" -> pendingDirectFrame
+        "platform canlı bağlantısı" -> "1"
+        else -> store.read(key).orEmpty()
+    }
 
     private fun canNotify(notifications: NotificationManager): Boolean =
         allowNotifications && notifications.areNotificationsEnabled() &&

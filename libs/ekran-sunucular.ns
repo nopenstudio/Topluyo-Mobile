@@ -1,0 +1,46 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur sunucuları göster: {
+    "Sunucu Anahtarı" >> alanı aç.
+    "Sunucu Arama" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        "Ekran İçeriği", "sunucular" >> canlı satırları yükle.
+    }
+    Canlı = 0 ise {
+        "Ekran İçeriği", "Nopen Community · 42 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Destek · 18 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Oyun Kulübü · 310 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Siber Güvenlik · 27 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Turkish Developers · 64 çevrimiçi" >> satır ekle.
+    }
+}
+
+Fiil oluştur kanalları göster: {
+    Ad: "aktif sunucu adı" >> özel oku.
+    (Ad = "") değil ise { "Ekran İçeriği", Ad >> satır ekle. }
+    "Ekran İçeriği", "kanallar" >> canlı satırları yükle.
+}
+
+// @arayüz
+    Satır oluştur Sunucu Anahtarı: {
+        40 >> yükselt.
+        6 >> boşluk.
+        kapat.
+        Düğme oluştur Sunucularım Sekmesi: {
+            "Sunucularım" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "sunucular" >> sayfayı çiz.
+            }
+        }
+        Düğme oluştur Sunucum Sekmesi: {
+            "Sunucum" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "sunucum" >> sayfayı çiz.
+            }
+        }
+    }
