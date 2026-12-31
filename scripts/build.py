@@ -47,11 +47,23 @@ def native_sdk(source):
     return arguments
 
 
+def compile_notification_router(notification_library, output, *provider_options):
+    compile_source(ROOT / "libs/topluyo-bildirim.ns", output, "--module", "topluyobildirim",
+                   "--reference", BUILD / "topluyo-ileti.nbl",
+                   "--reference", BUILD / "topluyo-istemci.nbl", "--reference", notification_library,
+                   "--import", "olay seç", "topluyoistemci", "olay seç",
+                   "--import", "ilk olay mı", "topluyoistemci", "ilk olay mı",
+                   "--import", "Bildirim.gönder", "bildirim", "gönder",
+                   *[part for name in ("os.ag", "os.bayt", "os.json", "os.metin", "os.koleksiyon")
+                     for part in ("--native-manifest", SDK / f"{name}.npm2")],
+                   *provider_options, "--export", "olay bildir")
+
+
 def build():
     BUILD.mkdir(exist_ok=True)
     theme = BUILD / "tema-motoru.nbl"
     compile_source(ROOT / "libs/tema-motoru.ns", theme, "--module", "temamotoru",
-                   *exports("arayüz renkleri", "tema yetki kontrol"))
+                   *exports("varsayılan tema", "tema yetki kontrol"))
     wire = ROOT / "libs/topluyo-ileti.ns"
     wire_library = BUILD / "topluyo-ileti.nbl"
     compile_source(wire, wire_library, "--module", "topluyoileti", *native_sdk(wire),
@@ -67,6 +79,12 @@ def build():
                             "cihaz doğrula", "başlangıç bilgileri", "sunucu bilgileri", "kanal geçmişi",
                             "kişi geçmişi", "kanal iletisi", "kişi iletisi", "canlı bağlan", "kanal izle",
                             "canlı kapat", "canlı bekle", "yeniden bağlanma süresi", "olay seç", "ilk olay mı"))
+    notification_library = os.environ.get("NOPEN_ANDROID_NOTIFICATION_NBL")
+    if notification_library:
+        library_path = Path(notification_library).resolve()
+        compile_notification_router(library_path, BUILD / "topluyo-bildirim.nbl",
+                                    "--native-manifest", library_path.parent / "nopen.android.npm2")
+
     screen_sources = sorted((ROOT / "src/ekranlar").glob("*.ns"))
     if len(screen_sources) != 6:
         raise SystemExit("Altı Topluyo ekran dosyası gerekli.")
@@ -94,7 +112,7 @@ def build():
     action_imports = [part for name in preview_verbs for part in ("--import", name, "topluyoönizleme", name)]
     compile_source(prepared, BUILD / "Topluyo.app", "--reference", library, "--reference", theme,
                    "--reference", preview, "--host-ref", "Ekran Yetkisi", "ne", "ekran", "1", "ne:ekran",
-                   "--import", "arayüz renkleri", "temamotoru", "arayüz renkleri", *ui_imports,
+                   "--import", "varsayılan tema", "temamotoru", "varsayılan tema", *ui_imports,
                    *action_imports, *arguments)
     (BUILD / library.name).write_bytes(library.read_bytes())
 

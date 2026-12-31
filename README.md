@@ -26,3 +26,9 @@ WebSocket davranışını denetler. Üretim protokolünün kaynak referansları
 `topluyo-önizleme.nbl` dosyalarını aynı klasöre kopyalayın. Vulkan destekli
 Nopen Runtime'da **Klasörde .app ara** ile klasörü seçin.
 **Topluyo.app → Çalıştır → Önizleme Modu** ile yerel ekranları açın.
+
+Android bildirim yönlendiricisini de derlemek için
+`NOPEN_ANDROID_NOTIFICATION_NBL` değişkenini NopenEditor'den üretilen
+`bildirim.nbl` dosyasına ayarlayın. NPM2 bildirimi aynı klasörde bulunur.
+Yerel protokol testi, yönlendiricinin bildirim fiiline gönderdiği çağrıları
+test sağlayıcısıyla sayar. [Tema yetki sözleşmesi](docs/TEMA_YETKISI.md)

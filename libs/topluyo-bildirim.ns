@@ -1,0 +1,20 @@
+kat "topluyoistemci".
+kat "bildirim".
+
+Fiil oluştur olay bildir: Yazı Çerçeve, Tam Kullanıcı, Tam Sessiz, Tam Geçmiş, Tam Akış {
+    Olay: Çerçeve, Kullanıcı, Sessiz >> olay seç.
+    Tür: Olay₁.
+    Kimlik: Olay₂.
+    İleti: Olay₃.
+    Bildirilen: "".
+    (Kimlik = "") değil ise {
+        (Geçmiş, Akış, Kimlik >> ilk olay mı) = 1 ise {
+            Başlık: "Topluyo · Kanal".
+            Tür = "dm" ise { Başlık: "Topluyo · DM". }
+            Tür = "bahsetme" ise { Başlık: "Topluyo · Bahsetme". }
+            Sonuç: Başlık, İleti, Tür, Kimlik, 1, 1 >> Bildirim'deki gönder.
+            Sonuç = 1 ise { Bildirilen: Tür. }
+        }
+    }
+    Bildirilen tut.
+}

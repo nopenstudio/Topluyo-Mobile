@@ -1,5 +1,6 @@
 kat "topluyoistemci".
 kat "temamotoru".
+kat "topluyobildirim".
 
 Çıktı Kolu: Konsol Yetkisi >> Konsol'daki aç.
 Anahtar: Çıktı Kolu >> Konsol'daki satır.
@@ -14,6 +15,9 @@ Başlangıç₁ = 200 ise { Çıktı Kolu, "PASS sunucular, DM, arkadaşlar, pro
 
 Sunucu: Bağlantı, Adres, Anahtar, 42 >> sunucu bilgileri.
 Sunucu₁ = 200 ise { Çıktı Kolu, "PASS kanallar, rozetler, çevrimiçi" + "\n" >> Konsol'daki yaz. }
+
+Boş İleti: Bağlantı, Adres, Anahtar, 0, "Gönderilmemeli" >> kanal iletisi.
+Boş İleti₁ = 0 ise { Çıktı Kolu, "PASS geçersiz kanal reddi\n" >> Konsol'daki yaz. }
 
 İleti: Bağlantı, Adres, Anahtar, 123, "Merhaba dünya" >> kanal iletisi.
 İleti₁ = 200 ise {
@@ -31,9 +35,9 @@ Sıra: 0.
 {
     Çerçeve: Soket, 3000, Anahtar >> canlı bekle.
     Çerçeve₁ = 1 ise {
-        Olay: Çerçeve₂, 7, 0 >> olay seç.
-        (Küme, Kuyruk, Olay₂ >> ilk olay mı) = 1 ise {
-            Çıktı Kolu, ("PASS WebSocket " + Olay₁) + "\n" >> Konsol'daki yaz.
+        Tür: Çerçeve₂, 7, 0, Küme, Kuyruk >> olay bildir.
+        (Tür = "") değil ise {
+            Çıktı Kolu, ("PASS WebSocket " + Tür) + "\n" >> Konsol'daki yaz.
         }
     }
     Sıra: Sıra + 1.

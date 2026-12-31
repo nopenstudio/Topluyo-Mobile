@@ -13,7 +13,7 @@ import sys
 import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build import BUILD, ROOT, SDK, compile_source, native_sdk
+from build import BUILD, ROOT, SDK, compile_notification_router, compile_source, native_sdk
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
@@ -135,15 +135,25 @@ def execute():
     client = BUILD / "topluyo-istemci.nbl"
     theme = BUILD / "tema-motoru.nbl"
     player = Path(os.environ["NOPEN_RUNTIME"]).resolve()
+    sink = BUILD / "bildirim-kaydı.nbl"
+    sink_source = ROOT / "tests/bildirim-kaydı.ns"
+    console_policy = ("--host-ref", "Konsol Yetkisi", "os", "konsol", "3", "os:sandbox")
+    compile_source(sink_source, sink, "--module", "bildirim", *console_policy,
+                   *native_sdk(sink_source), "--export", "gönder")
+    router = BUILD / "topluyo-bildirim-test.nbl"
+    compile_notification_router(sink, router, "--native-manifest", SDK / "os.konsol.npm2")
     imports = []
     for name in ("oturum aç", "oturum kapat", "cihaz doğrula", "başlangıç bilgileri",
                  "sunucu bilgileri", "kanal iletisi", "kanal geçmişi", "canlı bağlan", "canlı bekle",
-                 "canlı kapat", "kanal izle", "olay seç", "ilk olay mı"):
+                 "canlı kapat", "kanal izle"):
         imports.extend(("--import", name, "topluyoistemci", name))
     compile_source(source, app, "--reference", wire, "--reference", client, "--reference", theme,
-                   "--import", "tema yetki kontrol", "temamotoru", "tema yetki kontrol", *imports,
-                   *[item for name in ("os.ag", "os.bayt", "os.json", "os.matematik") for item in ("--native-manifest", SDK / f"{name}.npm2")],
-                   "--host-ref", "Konsol Yetkisi", "os", "konsol", "3", "os:sandbox", *native_sdk(source))
+                   "--reference", sink, "--reference", router,
+                   "--import", "tema yetki kontrol", "temamotoru", "tema yetki kontrol",
+                   "--import", "olay bildir", "topluyobildirim", "olay bildir", *imports,
+                   *[item for name in ("os.ag", "os.bayt", "os.json")
+                     for item in ("--native-manifest", SDK / f"{name}.npm2")],
+                   *console_policy, *native_sdk(source))
     with MockServer() as mock:
         worker = threading.Thread(target=mock.serve_forever, daemon=True)
         worker.start()
@@ -152,7 +162,7 @@ def execute():
             user_input = f"{mock.key}\nhttp://127.0.0.1:{port}\nws://127.0.0.1:{port}/!direct\n"
             result = subprocess.run(
                 [player, "run", "--console", "--net-allow", f"127.0.0.1:{port}",
-                 "--lib", wire, "--lib", client, "--lib", theme, app],
+                 "--lib", wire, "--lib", client, "--lib", theme, "--lib", sink, "--lib", router, app],
                 text=True, input=user_input, capture_output=True, timeout=30,
             )
             safe_output = (result.stdout + result.stderr).replace(mock.key, "[GIZLI]")
@@ -165,12 +175,16 @@ def execute():
                 "/!api/post/list", "/!api/post/add",
             } <= set(mock.received), safe_output
             assert "mock-internal-error" not in mock.received, safe_output
-            for flag in ("cihaz doğrulama", "sunucular, DM, arkadaşlar, profil, keşif",
+            assert mock.received.count("/!api/post/add") == 1, safe_output
+            for flag in ("geçersiz kanal reddi", "cihaz doğrulama", "sunucular, DM, arkadaşlar, profil, keşif",
                          "kanallar, rozetler, çevrimiçi", "sayısal kanal ve [GIZLI]", "429 Retry-After",
                          "WebSocket kanal", "WebSocket dm", "WebSocket bahsetme",
                          "Sakin Karbon", "ücretli tema yetki reddi"):
                 assert result.stdout.count(f"PASS {flag}") == 1, safe_output
             assert "pong" in mock.received, safe_output
+            for kind in ("kanal", "dm", "bahsetme"):
+                assert result.stdout.count(f"BİLDİRİM ÇAĞRISI {kind}") == 1, safe_output
+            print("PASS WebSocket olayından bildirim fiiline tekilleştirilmiş çağrı (mock)")
             print("\n".join(line for line in safe_output.splitlines() if line.startswith("PASS ")))
             print("PASS ping/pong, tekrar engeli ve anahtar maskeleme")
         finally:

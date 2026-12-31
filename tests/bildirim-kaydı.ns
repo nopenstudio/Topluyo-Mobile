@@ -1,0 +1,11 @@
+Fiil oluştur gönder: Yazı Başlık, Yazı İleti, Yazı Küme, Yazı Kimlik, Tam Ses, Tam Titreşim {
+    Başlık = "" ise { 0 tut. }
+    İleti = "" ise { 0 tut. }
+    Kimlik = "" ise { 0 tut. }
+    Ses = 0 ise { 0 tut. }
+    Titreşim = 0 ise { 0 tut. }
+    Çıktı Kolu: Konsol Yetkisi >> Konsol'daki aç.
+    Çıktı Kolu, "BİLDİRİM ÇAĞRISI " + Küme + "\n" >> Konsol'daki yaz.
+    Çıktı Kolu >> Konsol'daki kapat.
+    1 tut.
+}

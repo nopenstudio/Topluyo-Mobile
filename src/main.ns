@@ -2,8 +2,8 @@ kat "arayüz".
 kat "topluyoönizleme".
 
 Pencere oluştur Topluyo: {
-    Uygulama Paleti: arayüz renkleri.
-    Uygulama Paleti >> renk düzeni.
+    Uygulama Teması: varsayılan tema.
+    Uygulama Teması₂ >> renk düzeni.
     Metin oluştur Marka Adı: { "◡  Topluyo" >> metin. }
 
     Sütun oluştur Giriş Ekranı: {
