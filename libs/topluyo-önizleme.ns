@@ -4,6 +4,8 @@ Fiil oluştur ekranı sıfırla: {
     "Giriş Ekranı" >> alanı kapat.
     "Önizleme Alanı" >> alanı aç.
     "Üst Anahtar" >> alanı kapat.
+    "Arkadaşlara Git" >> alanı kapat.
+    "Mesajlara Dön" >> alanı kapat.
     "Sunucu Arama" >> alanı kapat.
     "Kanal Geçişi" >> alanı kapat.
     "Temalara Git" >> alanı kapat.

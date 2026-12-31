@@ -1,6 +1,6 @@
 Fiil oluştur mesajları göster: {
     "Sunucu Arama" >> alanı aç.
-    "Ekran İçeriği", "Mesajlar   |   Arkadaşlar (2)" >> satır ekle.
+    "Arkadaşlara Git" >> alanı aç.
     "Ekran İçeriği", "Hızlı Erişim · Deniz   Mert   Zeynep   Kerem   Selin" >> satır ekle.
     "Ekran İçeriği", "Deniz · Yarınki planı konuştuk, onaylandı." >> satır ekle.
     "Ekran İçeriği", "Mert · Android testi telefonumda açıldı!   3" >> satır ekle.
@@ -10,6 +10,7 @@ Fiil oluştur mesajları göster: {
 }
 
 Fiil oluştur arkadaşları göster: {
+    "Mesajlara Dön" >> alanı aç.
     "Ekran İçeriği", "Deniz · Çevrimiçi" >> satır ekle.
     "Ekran İçeriği", "Mert · Çevrimiçi" >> satır ekle.
 }

@@ -4,8 +4,8 @@ Topluyo'nun NopenScript v2 Android istemcisi. Bu dal, NopenUI önizlemesini
 ve normal kullanıcı protokolü için bağımsız istemci kütüphanesini içerir.
 Önizleme verileri yereldir. Tasarımdaki bazı kartlar, eylemler ve görseller
 henüz etkileşimli veya ayrıntılı değildir. Profil, yazılı şartnameye göre
-hazırlandı. Canlı oturum, Android bildirim yönlendirmesi ve sunucu taraflı
-ücretli tema doğrulaması önizlemeye bağlı değildir.
+hazırlandı. Canlı oturum bağlantısı, Android bildirim yönlendirmesi ve ücretli tema
+sunucu doğrulaması beklemede.
 
 ## Derleme ve test
 

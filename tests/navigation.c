@@ -18,7 +18,8 @@ static void match(void *data, const nui_paint_item_v3 *paint)
 {
     struct search *query = data;
     size_t length = strlen(query->title);
-    if (paint->base.item.text_bytes == length && !memcmp(paint->base.item.text, query->title, length))
+    if ((paint->base.item.text_bytes == length && !memcmp(paint->base.item.text, query->title, length)) ||
+        (paint->placeholder_bytes == length && !memcmp(paint->placeholder, query->title, length)))
         query->handle = paint->handle;
 }
 
@@ -80,12 +81,30 @@ int main(int argc, char **argv)
     click(document, "Önizleme Modu");
     find(document, "Nopen Community   7 · 42 çevrimiçi");
     click(document, "DM");
-    find(document, "Mesajlar   |   Arkadaşlar (2)");
+    click(document, "Mesajlar   |   Arkadaşlar (2)");
+    find(document, "Deniz · Çevrimiçi");
+    click(document, "Arkadaşlar (2)   |   Mesajlar");
+    find(document, "Deniz · Yarınki planı konuştuk, onaylandı.");
     click(document, "Sunucular");
     click(document, "Sunucularım   |   Sunucum");
     find(document, "# geliştirme");
     click(document, "# geliştirme");
     find(document, "# geliştirme · 42 çevrimiçi");
+    const char *placeholder = "#geliştirme kanalına yaz…";
+    nui_handle field = find(document, placeholder);
+    click(document, placeholder);
+    const char turkish[] = "ğ ü ş ı İ ö ç";
+    CHECK(nui_document_input(document, &(nui_input){
+        .action = NUI_TEXT_COMMIT, .text = turkish, .text_bytes = sizeof(turkish) - 1
+    }) == NUI_OK);
+    char input_text[64];
+    uint32_t input_bytes;
+    CHECK(nui_get_text(nui_document_ui(document), field, input_text, sizeof(input_text), &input_bytes) == NUI_OK);
+    CHECK(!strcmp(input_text, turkish));
+    CHECK(nui_document_input(document, &(nui_input){.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER}) == NUI_OK);
+    CHECK(nui_get_text(nui_document_ui(document), field, input_text, sizeof(input_text), &input_bytes) == NUI_OK);
+    CHECK(input_bytes == 0);
+    puts("PASS Türkçe UTF-8 ve Enter ile önizleme gönderimi");
     click(document, "←");
     click(document, "Profil");
     click(document, "Görünüm ve Temalar");

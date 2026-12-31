@@ -159,6 +159,11 @@ def execute():
             assert mock.key not in result.stdout and mock.key not in result.stderr, "Secret in runtime output [GIZLI]"
             assert result.returncode == 0, safe_output
             assert mock.numeric_channel and mock.socket_verified, safe_output
+            assert {
+                "/!api/user/info", "/!api/group/list", "/!api/message/list/user", "/!api/user/friends",
+                "/!api/group/popular", "/!api/channel/list", "/!api/badge/list", "/!api/group/online",
+                "/!api/post/list", "/!api/post/add",
+            } <= set(mock.received), safe_output
             assert "mock-internal-error" not in mock.received, safe_output
             for flag in ("cihaz doğrulama", "sunucular, DM, arkadaşlar, profil, keşif",
                          "kanallar, rozetler, çevrimiçi", "sayısal kanal ve [GIZLI]", "429 Retry-After",

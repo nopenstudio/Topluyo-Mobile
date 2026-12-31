@@ -30,6 +30,14 @@ Pencere oluştur Topluyo: {
             "Sunucularım   |   Sunucum" >> metin. İkincil >> rol.
             Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
         }
+        Düğme oluştur Arkadaşlara Git: {
+            "Mesajlar   |   Arkadaşlar (2)" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. arkadaşları göster. }
+        }
+        Düğme oluştur Mesajlara Dön: {
+            "Arkadaşlar (2)   |   Mesajlar" >> metin. İkincil >> rol.
+            Fiil oluştur tıkla: { ekranı sıfırla. mesajları göster. }
+        }
         Metin Girişi oluştur Sunucu Arama: { "Ara…" >> metin. }
         Kaydırılabilir Liste oluştur Ekran İçeriği: { 286 >> yükselt. }
         Düğme oluştur Kanal Geçişi: {
