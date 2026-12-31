@@ -31,6 +31,32 @@ Fiil oluştur başlangıç bilgileri: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar {
     (Ağ Kolu, Adres, Anahtar, Gövde >> toplu istek) tut.
 }
 
+// V210 yanıtı dizinleri metin anahtarları olan bir sözlükte döndürür.
+Fiil oluştur toplu sonuç: Tam Belge, Tam Sıra {
+    Sonuçlar: Belge, "data", 0 >> tam alan. // @wire
+    Anahtar: Sıra >> Metin'deki tamı yaz.
+    Sonuç: 0.
+    (Sonuçlar = 0) değil ise {
+        Sonuç: Sonuçlar, Anahtar, 0 >> tam alan.
+        Sonuçlar >> JSON'daki kapat.
+    }
+    Sonuç tut.
+}
+
+Fiil oluştur başarılı sonuç mu: Tam Belge {
+    Sonuç: Belge + 0.
+    Başarı: 0.
+    (Sonuç = 0) değil ise {
+        (Sonuç, "status", "" >> yazı alan) = "success" ise { Başarı: 1. } // @wire
+    }
+    Başarı tut.
+}
+
+Fiil oluştur sonuç kapat: Tam Belge {
+    Sonuç: Belge + 0.
+    (Sonuç = 0) değil ise { Sonuç >> JSON'daki kapat. }
+}
+
 Fiil oluştur topluluğa katıl: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Sunucu {
     Kimlik: Sunucu >> Metin'deki tamı yaz.
     İşlem: "/!api/group/join", "{\"group_id\":" + Kimlik + "}" >> komut. // @wire

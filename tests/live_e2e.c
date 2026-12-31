@@ -122,22 +122,32 @@ int main(int argc, char **argv)
     const nui_status login = tap(doc, "Bağlan");
     if (strcmp(argv[12], "success") != 0) {
         CHECK(nui_visit_v3(nui_document_ui(doc), check_no_secret, secret) == NUI_OK);
+        const char *status = topluyo_host_get_kv(&host, "giriş durumu");
         if (strcmp(argv[12], "reject") == 0) {
             CHECK(login == NUI_OK);
-            find_exact(doc, "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]");
+            CHECK(!strcmp(status, "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]"));
+            find_exact(doc, "Bağlan");
             puts("PASS HTTP_200_INNER_ERROR_AND_MASKED_LOGIN_STATE");
+        } else if (strcmp(argv[12], "empty") == 0) {
+            CHECK(login == NUI_OK);
+            CHECK(!strcmp(status, "Hata: Sunucu yanıtı eksik veya geçersiz. [GIZLI]"));
+            puts("PASS HTTP_200_EMPTY_RESULTS_REJECTED");
         } else {
             CHECK(!strcmp(argv[12], "network"));
-            if (login == NUI_OK) find_exact(doc, "Hata: Ağ veya TLS bağlantısı kurulamadı. [GIZLI]");
-            else CHECK(login == NUI_RUNTIME_ERROR);
+            if (login == NUI_OK) {
+                CHECK(!strcmp(status, "Hata: Sunucudan HTTP yanıtı alınamadı. [GIZLI]"));
+            } else {
+                CHECK(login == NUI_RUNTIME_ERROR);
+                CHECK(!strcmp(status, "Bağlanıyor..."));
+            }
             puts("PASS LOGIN_TRANSPORT_FAILURE_PROPAGATES_TO_HOST");
         }
         nui_document_close(doc);
         topluyo_host_destroy(&host);
         return 0;
     }
-    if (login != NUI_OK) fprintf(stderr, "Login VM error %u: %s\n", login, nui_document_error(doc));
     CHECK(login == NUI_OK);
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş durumu"), "Bağlandı"));
     char check_buf[128];
     uint32_t check_len = 0;
     CHECK(nui_get_text(nui_document_ui(doc), token_field, check_buf, sizeof(check_buf), &check_len) == NUI_OK);

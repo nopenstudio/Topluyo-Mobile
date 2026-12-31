@@ -60,7 +60,7 @@ class TopluyoDocumentView(
     private val worker = Handler(thread.looper)
     private var closed = false
     private var surfaceGeneration = 0
-    private var loginPending = false
+    private var loginProgress: String? = null
     private var editValue = ""
     private var focusKind = 0
     private var active = false
@@ -195,7 +195,7 @@ class TopluyoDocumentView(
             if (closed) return@post
             when (key) {
                 "giriş durumu" -> {
-                    loginPending = value == "Bağlanıyor..." || value == "Sunucu yanıtı doğrulanıyor..."
+                    loginProgress = value.takeIf { it == LoginStatus.Connecting || it == LoginStatus.Validating }
                     showLoginState(value)
                 }
                 "pano isteği" -> pasteLogin()
@@ -336,16 +336,18 @@ class TopluyoDocumentView(
             } else null
             post {
                 if (closed) return@post
-                if (result < 0 && loginPending) {
-                    loginPending = false
-                    showLoginState("Hata: Ağ veya TLS bağlantısı kurulamadı. [GIZLI]")
-                }
+                val loginError = if (result < 0) LoginStatus.interrupted(loginProgress) else null
                 val previous = focusKind
                 focusKind = kind
                 textFocused = kind != 0
                 if (current != null) editValue = current
                 if (!textFocused) editValue = ""
-                if (previous != kind) {
+                if (loginError != null) {
+                    loginProgress = null
+                    setEditorText("", loginField = true)
+                    showLoginState(loginError)
+                }
+                if (previous != kind || loginError != null) {
                     ime?.restartInput(this)
                     if (!textFocused) ime?.hideSoftInputFromWindow(windowToken, 0)
                 }

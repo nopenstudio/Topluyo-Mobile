@@ -96,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 value = []
             results.append({"status": "success", "data": value, "message": ""})
-        self.send_json(200, {"status": "success", "data": results, "message": ""})
+        self.send_json(200, {"status": "success", "data": dict(enumerate(results)), "message": ""})
 
     def do_GET(self):
         if self.path != "/!direct" or self.headers.get("Upgrade", "").lower() != "websocket":

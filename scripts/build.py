@@ -97,8 +97,11 @@ def build():
                    "--import", "maskele", "topluyoileti", "maskele",
                    "--import", "komut", "topluyoileti", "komut",
                    "--import", "toplu istek", "topluyoileti", "toplu istek",
+                   "--import", "yazı alan", "topluyoileti", "yazı alan",
+                   "--import", "tam alan", "topluyoileti", "tam alan",
                    *exports("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat",
-                            "cihaz doğrula", "başlangıç bilgileri", "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi",
+                            "cihaz doğrula", "başlangıç bilgileri", "toplu sonuç", "başarılı sonuç mu", "sonuç kapat",
+                            "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi",
                             "kişi geçmişi", "kanal iletisi", "kişi iletisi", "canlı bağlan", "kanal izle",
                             "canlı kapat", "canlı bekle", "yeniden bağlanma süresi", "olay seç", "ilk olay mı"))
 
@@ -118,7 +121,8 @@ def build():
     live_library = BUILD / "topluyo-canlı.nbl"
     wire_verbs = ("yazı alan", "tam alan", "dizi kuyruğu")
     client_verbs = ("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat", "cihaz doğrula",
-                    "başlangıç bilgileri", "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi",
+                    "başlangıç bilgileri", "toplu sonuç", "başarılı sonuç mu", "sonuç kapat",
+                    "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi",
                     "canlı bağlan", "kanal izle", "canlı kapat", "canlı bekle", "olay seç")
     live_exports = ("canlı mod mu", "canlı oturum kur", "başlangıcı sürdür", "canlı satırları yükle",
                     "canlı ileti gönder", "canlı topluluğa katıl", "canlı soketten çek")

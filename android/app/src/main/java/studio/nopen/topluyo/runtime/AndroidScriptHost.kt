@@ -59,7 +59,7 @@ internal class AndroidScriptHost(
         val id = runCatching {
             val response = JSONObject(read("başlangıç veri"))
             check(response.optString("status") == "success")
-            val result = response.getJSONArray("data").getJSONObject(4)
+            val result = response.getJSONObject("data").getJSONObject("4")
             check(result.optString("status") == "success")
             val groups = result.getJSONArray("data")
             (0 until groups.length()).map(groups::getJSONObject)

@@ -78,9 +78,13 @@ class LiveHandler(BaseHTTPRequestHandler):
             return
         if self.server.login == "reject":
             assert commands == [{"api": "/!api/user/info", "data": {}}]
-            self.send_json(200, {"status": "success", "data": [
-                {"status": "error", "message": self.server.key, "data": None},
-            ]})
+            self.send_json(200, {"status": "success", "data": {
+                "0": {"status": "error", "message": self.server.key, "data": None},
+            }})
+            return
+        if self.server.login == "empty":
+            assert commands == [{"api": "/!api/user/info", "data": {}}]
+            self.send_json(200, {"status": "success", "data": {}})
             return
         results = []
         for cmd in commands:
@@ -116,7 +120,11 @@ class LiveHandler(BaseHTTPRequestHandler):
             else:
                 value = []
             results.append({"status": "success", "data": value, "message": ""})
-        self.send_json(200, {"status": "success", "data": results, "message": ""})
+        self.send_json(200, {
+            "status": "success",
+            "data": {str(index): result for index, result in reversed(list(enumerate(results)))},
+            "message": "",
+        })
 
     def do_GET(self):
         if self.path != "/!direct" or self.headers.get("Upgrade", "").lower() != "websocket":
@@ -239,7 +247,7 @@ def main():
         t.start()
         try:
             port = srv.server_port
-            for scenario in ("reject", "network", "success"):
+            for scenario in ("reject", "empty", "network", "success"):
                 srv.login = scenario
                 res = subprocess.run([
                     str(BUILD / "test-live-e2e"), str(port),

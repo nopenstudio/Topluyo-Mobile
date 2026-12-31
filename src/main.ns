@@ -74,7 +74,6 @@ Pencere oluştur Topluyo: {
                     sunucuları göster.
                     "başlangıç isteği", "1" >> özel yaz.
                 }
-                Sonuç₁ = 0 ise { Sonuç₂ >> bu'daki metin. }
             }
         }
         Düğme oluştur Önizleme: {
