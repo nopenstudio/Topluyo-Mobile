@@ -15,7 +15,7 @@
 #include "nopen_script_api35.h"
 #include "android_script_host.h"
 
-extern void npa35_tls_android_set_vm(JavaVM *vm);
+extern bool npa_tls_android_jni_init(JavaVM *vm, JNIEnv *env);
 
 typedef struct {
     nui_document *document;
@@ -97,7 +97,11 @@ static nui_document_package copy_pkg(JNIEnv *env, jbyteArray value)
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
 {
     (void)reserved;
-    npa35_tls_android_set_vm(vm);
+    JNIEnv *env = NULL;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK || !env)
+        return JNI_ERR;
+    if (!npa_tls_android_jni_init(vm, env))
+        return JNI_ERR;
     return JNI_VERSION_1_6;
 }
 
