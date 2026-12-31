@@ -8,11 +8,11 @@ Fiil oluştur mesajları göster: {
     Canlı = 0 ise {
         "Ekran İçeriği", "Hızlı Erişim" >> satır ekle.
         "Ekran İçeriği", "Tümü  ·  Okunmamış (4)  ·  Sabitlenen" >> satır ekle.
-        "Ekran İçeriği", "Deniz · Yarınki planı konuştuk, onaylandı.   22:40" >> satır ekle.
+        "Ekran İçeriği", "Deniz · Yarınki planı konuştuk, onaylandı." >> satır ekle.
         "Ekran İçeriği", "Mert · Android testi telefonumda açıldı!" >> satır ekle.
         "Ekran İçeriği", "Zeynep · Yeni arayüz çok daha sakin olmuş" >> satır ekle.
-        "Ekran İçeriği", "Kerem · İncelemeyi birazdan bitiriyorum.   21:15" >> satır ekle.
-        "Ekran İçeriği", "Selin · Akşam sesli odada buluşalım mı?   20:52" >> satır ekle.
+        "Ekran İçeriği", "Kerem · İncelemeyi birazdan bitiriyorum." >> satır ekle.
+        "Ekran İçeriği", "Selin · Akşam sesli odada buluşalım mı?" >> satır ekle.
     }
 }
 

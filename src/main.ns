@@ -140,6 +140,12 @@ Pencere oluştur Topluyo: {
         }
     }
 
+    Kart oluştur Keşif Afişi: {
+        118 >> yükselt.
+        kapat.
+        Metin oluştur Keşif Başlığı: { "Toplulukların Buluşma Noktası" >> metin. }
+    }
+
     Metin Girişi oluştur Sunucu Arama: {
         "Sunucu ara..." >> metin.
         kapat.
@@ -233,7 +239,7 @@ Pencere oluştur Topluyo: {
 
     Izgara oluştur Alt Menü: {
         5 >> sütun.
-        44 >> yükselt.
+        58 >> yükselt.
         4 >> boşluk.
         Alt Orta >> sabitle.
         kapat.

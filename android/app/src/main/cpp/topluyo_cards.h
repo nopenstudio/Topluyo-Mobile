@@ -3,7 +3,9 @@
 
 #include "nopenui/document.h"
 
-enum topluyo_card_action { TOPLUYO_ACTION_NONE, TOPLUYO_ACTION_JOIN, TOPLUYO_ACTION_CHANNEL };
+enum topluyo_card_action {
+    TOPLUYO_ACTION_NONE, TOPLUYO_ACTION_JOIN, TOPLUYO_ACTION_CHANNEL, TOPLUYO_ACTION_VOICE_PREVIEW,
+};
 
 /* Upgrade the document's retained list entries in place. Their handles still
  * belong to the document, including clearing and reload of individual pages. */

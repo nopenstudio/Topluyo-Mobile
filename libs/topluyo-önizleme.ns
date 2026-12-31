@@ -5,6 +5,7 @@ Fiil oluştur ekranı sıfırla: {
     "Giriş Ekranı" >> alanı kapat.
     "Sunucu Anahtarı" >> alanı kapat.
     "Mesaj Anahtarı" >> alanı kapat.
+    "Keşif Afişi" >> alanı kapat.
     "Sunucu Arama" >> alanı kapat.
     "Kanal Geçişi" >> alanı kapat.
     "Temalara Git" >> alanı kapat.

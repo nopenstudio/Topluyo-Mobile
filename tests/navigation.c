@@ -87,7 +87,7 @@ int main(int argc, char **argv)
     click(document, "Arkadaşlar (2)");
     find(document, "Deniz · Çevrimiçi · Nopen Community");
     click(document, "Mesajlar");
-    find(document, "Deniz · Yarınki planı konuştuk, onaylandı.   22:40");
+    find(document, "Deniz · Yarınki planı konuştuk, onaylandı.");
     click(document, "Sunucular");
     click(document, "Sunucum");
     find(document, "# geliştirme · 42 çevrimiçi");

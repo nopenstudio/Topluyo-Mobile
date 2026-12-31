@@ -201,6 +201,11 @@ int main(int argc, char **argv)
     find(doc, "7");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-01-sunucular", &clock_ms);
 
+    click(doc, "Oluştur");
+    topluyo_style_page(doc, "oluştur", true);
+    find(doc, "Oluştur veya katıl");
+    puts("PASS CREATE_NAVIGATION_HAS_ITS_OWN_SCREEN");
+
     click(doc, "DM");
     topluyo_style_page(doc, "dm", true);
     find(doc, "Okunmamış");
@@ -222,7 +227,10 @@ int main(int argc, char **argv)
 
     click(doc, "Keşfet");
     topluyo_style_page(doc, "keşfet", true);
-    find(doc, "Buluşma Noktası");
+    nui_rect discover_title, discover_search;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Buluşma Noktası"), &discover_title) == NUI_OK);
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Topluluk keşfet..."), &discover_search) == NUI_OK);
+    CHECK(discover_title.y < discover_search.y);
     find(doc, "Katıl");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
     CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_JOIN && *value);
@@ -235,6 +243,9 @@ int main(int argc, char **argv)
     find(doc, "kat");
     find(doc, "\"Merhaba Topluyo!\"");
     find(doc, ">>");
+    find(doc, "Kurucu");
+    find(doc, "Mert adlı kullanıcıya yanıt");
+    CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_VOICE_PREVIEW);
     CHECK(!lookup(doc, "Oluştur +"));
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-06-sohbet", &clock_ms);
 

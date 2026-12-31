@@ -45,6 +45,10 @@ internal class AndroidScriptHost(
     }
 
     fun cardAction(action: Int, label: ByteArray): Boolean {
+        if (action == 3) {
+            uiEvent?.invoke("kart durumu", "Sesli oda bu önizlemede kullanılamıyor.")
+            return false
+        }
         val title = label.toString(Charsets.UTF_8)
         if (action == 2) {
             return read("canlı mod") != "1" &&
