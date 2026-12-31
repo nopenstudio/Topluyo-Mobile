@@ -12,6 +12,39 @@ Fiil oluştur canlı mod mu: {
     Son tut.
 }
 
+Fiil oluştur canlı topluluğa katıl: Yazı Kimlik {
+    "katılacak sunucu", "" >> özel yaz.
+    Anahtar: "oturum anahtarı" >> özel oku.
+    Mesaj: "Hata: Topluluğa katılma isteği reddedildi.".
+    (Anahtar = "") değil ise {
+        Sunucu: Kimlik >> Metin'deki sayıya çevir.
+        Adres: "api adresi" >> özel oku.
+        Adres = "" ise { Adres: sunucu adresi. }
+        Ağ Kolu: oturum aç.
+        Yanıt: Ağ Kolu, Adres, Anahtar, Sunucu >> topluluğa katıl.
+        Yanıt₁ = 200 ise {
+            (Yanıt₂, "{" >> Metin'deki başlar mı) = 1 ise {
+                Kök: Yanıt₂ >> JSON'daki ayrıştır.
+                (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
+                    Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
+                    Kuyruk: Sonuçlar >> dizi kuyruğu.
+                    ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
+                        İlk: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                        (İlk, "status" >> JSON'daki alan) = "success" ise { // @wire
+                            Mesaj: "Topluluğa katılma isteği kabul edildi.".
+                        }
+                        İlk >> JSON'daki kapat.
+                    }
+                    Kuyruk >> Koleksiyon'daki kapat.
+                }
+                Kök >> JSON'daki kapat.
+            }
+        }
+        Ağ Kolu >> oturum kapat.
+    }
+    "kart durumu", Mesaj >> özel yaz.
+}
+
 Fiil oluştur canlı oturum kur: Yazı Anahtar {
     Son: [0, "Hata: Oturum anahtarı boş." ].
     (Anahtar = "") değil ise {
@@ -73,6 +106,7 @@ Fiil oluştur canlı oturum kur: Yazı Anahtar {
                 "aktif sunucu adı", "" >> özel yaz.
                 "aktif kanal", "" >> özel yaz.
                 "aktif kanal adı", "" >> özel yaz.
+                "katılacak sunucu", "" >> özel yaz.
                 "giriş aşaması", "başlangıç" >> özel yaz.
                 Son: [1, Takma].
             }

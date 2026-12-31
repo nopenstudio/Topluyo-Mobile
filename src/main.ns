@@ -17,28 +17,32 @@ Pencere oluştur Topluyo: {
         Hayalet >> rol.
         kapat.
         Fiil oluştur tıkla: {
-            Aşama: "giriş aşaması" >> özel oku.
-            Aşama = "bağlantı" ise {
-                "giriş aşaması", "" >> özel yaz.
-                Aşama: "".
-            }
-            (Aşama = "") değil ise {
-                Aşama >> başlangıcı sürdür.
-                Aşama = "başlangıç" ise {
-                    ("aktif ekran" >> özel oku) = "sunucular" ise {
-                        "Ekran İçeriği" >> alanı temizle.
-                        sunucuları göster.
-                    }
+            Katılım: "katılacak sunucu" >> özel oku.
+            (Katılım = "") değil ise { Katılım >> canlı topluluğa katıl. }
+            Katılım = "" ise {
+                Aşama: "giriş aşaması" >> özel oku.
+                Aşama = "bağlantı" ise {
+                    "giriş aşaması", "" >> özel yaz.
+                    Aşama: "".
                 }
-                (("giriş aşaması" >> özel oku) = "") değil ise { "başlangıç isteği", "1" >> özel yaz. }
-            }
-            Aşama = "" ise {
-                Sohbet Açık: 0.
-                ("aktif ekran" >> özel oku) = "sohbet" ise { Sohbet Açık: 1. }
-                Adet: Sohbet Açık >> canlı soketten çek.
-                (Adet = 0) değil ise {
-                    Yeni Sayı: "okunmamış sayısı" >> özel oku.
-                    ("Canlı · " + Yeni Sayı + " yeni") >> bu'daki metin.
+                (Aşama = "") değil ise {
+                    Aşama >> başlangıcı sürdür.
+                    Aşama = "başlangıç" ise {
+                        ("aktif ekran" >> özel oku) = "sunucular" ise {
+                            "Ekran İçeriği" >> alanı temizle.
+                            sunucuları göster.
+                        }
+                    }
+                    (("giriş aşaması" >> özel oku) = "") değil ise { "başlangıç isteği", "1" >> özel yaz. }
+                }
+                Aşama = "" ise {
+                    Sohbet Açık: 0.
+                    ("aktif ekran" >> özel oku) = "sohbet" ise { Sohbet Açık: 1. }
+                    Adet: Sohbet Açık >> canlı soketten çek.
+                    (Adet = 0) değil ise {
+                        Yeni Sayı: "okunmamış sayısı" >> özel oku.
+                        ("Canlı · " + Yeni Sayı + " yeni") >> bu'daki metin.
+                    }
                 }
             }
         }
@@ -80,6 +84,7 @@ Pencere oluştur Topluyo: {
             Fiil oluştur tıkla: {
                 "canlı mod", "0" >> özel yaz.
                 "giriş aşaması", "" >> özel yaz.
+                "önizleme kanal", "" >> özel yaz.
                 "aktif ekran", "sunucular" >> özel yaz.
                 "Canlı Olay Düğmesi" >> alanı kapat.
                 ekranı sıfırla.

@@ -16,6 +16,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.ContextCompat
 import androidx.annotation.Keep
+import org.json.JSONObject
 import java.security.KeyStore
 import java.security.MessageDigest
 import javax.crypto.Cipher
@@ -43,6 +44,33 @@ internal class AndroidScriptHost(
         return (if (read("canlı mod") == "1") "1" else "0") + page
     }
 
+    fun cardAction(action: Int, label: ByteArray): Boolean {
+        val title = label.toString(Charsets.UTF_8)
+        if (action == 2) {
+            return read("canlı mod") != "1" &&
+                title in setOf("# duyurular", "# genel", "# geliştirme") &&
+                store("önizleme kanal", title.removePrefix("# "))
+        }
+        if (action != 1) return false
+        if (read("canlı mod") != "1") {
+            uiEvent?.invoke("kart durumu", "Topluluğa katılmak için canlı oturum açın.")
+            return false
+        }
+        val id = runCatching {
+            val response = JSONObject(read("başlangıç veri"))
+            check(response.optString("status") == "success")
+            val result = response.getJSONArray("data").getJSONObject(4)
+            check(result.optString("status") == "success")
+            val groups = result.getJSONArray("data")
+            (0 until groups.length()).map(groups::getJSONObject)
+                .filter { it.optString("name") == title }
+                .single().getLong("id").takeIf { it > 0 }
+        }.getOrNull()
+        if (id != null && store("katılacak sunucu", id.toString())) return true
+        uiEvent?.invoke("kart durumu", "Hata: Topluluk kimliği doğrulanamadı.")
+        return false
+    }
+
     fun androidCall(operation: Int, arguments: Array<ByteArray>, options: Int): ByteArray = runCatching {
         val values = arguments.map { it.toString(Charsets.UTF_8) }
         fun result(ok: Boolean): ByteArray = byteArrayOf(if (ok) 1 else 0)
@@ -52,7 +80,7 @@ internal class AndroidScriptHost(
             2 -> read(values[0]).toByteArray(Charsets.UTF_8)
             3 -> {
                 val key = values[0]
-                if (uiEvent != null && key in setOf("giriş durumu", "pano isteği", "başlangıç isteği")) {
+                if (uiEvent != null && key in setOf("giriş durumu", "pano isteği", "başlangıç isteği", "kart durumu")) {
                     uiEvent.invoke(key, values[1])
                     result(true)
                 } else result(store(key, values[1]))

@@ -16,6 +16,11 @@ belge olaylarına ayrıldı. Android ağ ve Vulkan belge çağrıları ayrılmı
 parçacığında yürütülür. Giriş şeridi güvenli yerel durum metinlerini gösterir
 ve sunucunun ham hata metni kullanıcıya veya loga aktarılmaz.
 
+Keşfet kartındaki `Katıl` eylemi, `group/popular` yanıtında bulunan
+topluluğun sayısal `group_id` değeriyle `/!api/group/join` çağrısını yapar.
+Sunucu, topluluğun ayarına göre doğrudan üyelik veya bekleyen katılım isteği
+oluşturabilir. [main.go:1407–1413](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L1407-L1413) · [main.go:4319–4369](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L4319-L4369)
+
 İncelenen kaynaklar `kodluyo/TOPLUYO_v210` (`1b4f3a390775094c24f6139d7bd3440c0d58f230554be7d36f1548a183241dad` checkout) ve `nopenstudio/topluyo-ns` (`833bfefa51a3d9d91f0ee240f1989fba0bab0bb6`). Bu belge kaynak protokolünü tarif eder. Canlı oturum doğrulaması ayrı bir testtir.
 
 ## Oturum ve toplu REST

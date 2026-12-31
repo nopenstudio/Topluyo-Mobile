@@ -9,7 +9,9 @@ Fiil oluştur sohbeti göster: {
         "Ekran İçeriği", "sohbet" >> canlı satırları yükle.
     }
     Canlı = 0 ise {
-        "Ekran İçeriği", "# geliştirme · Nopen Community · 42 çevrimiçi" >> satır ekle.
+        Önizleme Kanalı: "önizleme kanal" >> özel oku.
+        Önizleme Kanalı = "" ise { Önizleme Kanalı: "geliştirme". }
+        "Ekran İçeriği", "# " + Önizleme Kanalı + " · Nopen Community · 42 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
         "Ekran İçeriği", "Nopen Kurucusu · Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
         "Ekran İçeriği", "Mert · Okunabilirlik çok daha rahat. İlk test mesajı:" >> satır ekle.

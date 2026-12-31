@@ -98,7 +98,7 @@ def build():
                    "--import", "komut", "topluyoileti", "komut",
                    "--import", "toplu istek", "topluyoileti", "toplu istek",
                    *exports("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat",
-                            "cihaz doğrula", "başlangıç bilgileri", "sunucu bilgileri", "kanal geçmişi",
+                            "cihaz doğrula", "başlangıç bilgileri", "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi",
                             "kişi geçmişi", "kanal iletisi", "kişi iletisi", "canlı bağlan", "kanal izle",
                             "canlı kapat", "canlı bekle", "yeniden bağlanma süresi", "olay seç", "ilk olay mı"))
 
@@ -118,10 +118,10 @@ def build():
     live_library = BUILD / "topluyo-canlı.nbl"
     wire_verbs = ("yazı alan", "tam alan", "dizi kuyruğu")
     client_verbs = ("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat", "cihaz doğrula",
-                    "başlangıç bilgileri", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi",
+                    "başlangıç bilgileri", "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi",
                     "canlı bağlan", "kanal izle", "canlı kapat", "canlı bekle", "olay seç")
     live_exports = ("canlı mod mu", "canlı oturum kur", "başlangıcı sürdür", "canlı satırları yükle",
-                    "canlı ileti gönder", "canlı soketten çek")
+                    "canlı ileti gönder", "canlı topluluğa katıl", "canlı soketten çek")
     compile_source(live_source, live_library, "--module", "topluyocanlı",
                    "--reference", wire_library, "--reference", client_library,
                    "--reference", notification_library, "--reference", library,
@@ -185,6 +185,7 @@ def build():
                    "--import", "canlı mod mu", "topluyocanlı", "canlı mod mu",
                    "--import", "canlı oturum kur", "topluyocanlı", "canlı oturum kur",
                    "--import", "başlangıcı sürdür", "topluyocanlı", "başlangıcı sürdür",
+                   "--import", "canlı topluluğa katıl", "topluyocanlı", "canlı topluluğa katıl",
                    "--import", "canlı soketten çek", "topluyocanlı", "canlı soketten çek",
                    "--import", "özel oku", "bildirim", "özel oku",
                    "--import", "özel yaz", "bildirim", "özel yaz",

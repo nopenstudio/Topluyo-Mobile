@@ -31,6 +31,12 @@ Fiil oluştur başlangıç bilgileri: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar {
     (Ağ Kolu, Adres, Anahtar, Gövde >> toplu istek) tut.
 }
 
+Fiil oluştur topluluğa katıl: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Sunucu {
+    Kimlik: Sunucu >> Metin'deki tamı yaz.
+    İşlem: "/!api/group/join", "{\"group_id\":" + Kimlik + "}" >> komut. // @wire
+    (Ağ Kolu, Adres, Anahtar, "[" + İşlem + "]" >> toplu istek) tut.
+}
+
 Fiil oluştur sunucu bilgileri: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Tam Sunucu {
     Son: [0, "", ""].
     Kimlik Metni: Sunucu >> Metin'deki tamı yaz.

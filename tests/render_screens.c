@@ -33,15 +33,29 @@ static void match(void *data, const nui_paint_item_v3 *paint)
         query->handle = paint->handle;
 }
 
-static nui_handle find(nui_document *document, const char *title)
+static nui_handle lookup(nui_document *document, const char *title)
 {
     struct search query = {title, 0};
     CHECK(nui_visit_v3(nui_document_ui(document), match, &query) == NUI_OK);
-    if (!query.handle) fprintf(stderr, "Missing control: %s\n", title);
-    CHECK(query.handle != 0);
     return query.handle;
 }
 
+static nui_handle find(nui_document *document, const char *title)
+{
+    nui_handle handle = lookup(document, title);
+    if (!handle) fprintf(stderr, "Missing control: %s\n", title);
+    CHECK(handle != 0);
+    return handle;
+}
+
+static enum topluyo_card_action card_action(nui_document *document, const char *title,
+                                           char value[NUI_ACCESS_LABEL_LIMIT + 1])
+{
+    nui_rect bounds;
+    CHECK(nui_bounds(nui_document_ui(document), find(document, title), &bounds) == NUI_OK);
+    return topluyo_card_tap(document, (bounds.x + bounds.width / 2) * SCALE,
+                           (bounds.y + bounds.height / 2) * SCALE, value);
+}
 static void click(nui_document *document, const char *title)
 {
     nui_context *ui = nui_document_ui(document);
@@ -197,6 +211,9 @@ int main(int argc, char **argv)
     topluyo_style_page(doc, "sunucum", true);
     find(doc, "+%18");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-03-sunucum", &clock_ms);
+    char value[NUI_ACCESS_LABEL_LIMIT + 1] = {0};
+    CHECK(card_action(doc, "# duyurular", value) == TOPLUYO_ACTION_CHANNEL && !strcmp(value, "# duyurular"));
+    puts("PASS PREVIEW_CHANNEL_CARD_ACTION");
 
     click(doc, "Profil");
     topluyo_style_page(doc, "profil", true);
@@ -208,6 +225,8 @@ int main(int argc, char **argv)
     find(doc, "Buluşma Noktası");
     find(doc, "Katıl");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
+    CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_JOIN && *value);
+    puts("PASS DISCOVER_JOIN_CARD_ACTION");
 
     click(doc, "Sunucular");
     click(doc, "Sunucum");
@@ -216,6 +235,7 @@ int main(int argc, char **argv)
     find(doc, "kat");
     find(doc, "\"Merhaba Topluyo!\"");
     find(doc, ">>");
+    CHECK(!lookup(doc, "Oluştur +"));
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-06-sohbet", &clock_ms);
 
     nui_vk_destroy(vk);

@@ -78,15 +78,16 @@ static void pill(nui_context *ui, nui_handle parent, nui_rect box, const char *v
     if (rounded) label(ui, rounded, (nui_rect){0, 0, box.width, box.height}, value, 13, foreground, true, true);
 }
 
-static void filter_button(nui_context *ui, nui_handle parent, nui_rect box, const char *value, bool selected)
+static void button(nui_context *ui, nui_handle parent, nui_rect box, const char *value,
+                   const char *action, uint32_t variant)
 {
     nui_handle control = element(ui, parent, NUI_BUTTON, box);
     if (!control) return;
     nui_set_text(ui, control, value, (uint32_t)strlen(value));
-    nui_set_access_label(ui, control, "Kart Filtresi", sizeof("Kart Filtresi") - 1);
+    nui_set_access_label(ui, control, action, (uint32_t)strlen(action));
     nui_set_style(ui, control, &(nui_style){.mask = NUI_STYLE_FONT_SIZE, .font_size = 13});
     nui_set_appearance(ui, control, &(nui_appearance){
-        .version = NUI_MODERN_VERSION, .variant = selected ? NUI_PRIMARY : NUI_SECONDARY,
+        .version = NUI_MODERN_VERSION, .variant = variant,
         .flags = NUI_TEXT_FIT | NUI_TEXT_BOLD, .corner = {15, 15, 15, 15},
     });
 }
@@ -127,7 +128,7 @@ static void horizontal_words(nui_context *ui, nui_handle row, float width,
     const float cell = (width - 16) / count;
     for (size_t i = 0; i < count; ++i) {
         nui_rect box = {8 + i * cell, 4, cell - 5, 32};
-        if (selectable) filter_button(ui, row, box, words[i], i == 0);
+        if (selectable) button(ui, row, box, words[i], "Kart Filtresi", i ? NUI_SECONDARY : NUI_PRIMARY);
         else pill(ui, row, box, words[i], i ? CARD : STRONG, i ? BORDER : 0, i ? MUTED : TEXT);
     }
 }
@@ -156,7 +157,9 @@ static void channels(nui_context *ui, nui_handle row, float width)
     for (size_t i = 0; i < 4; ++i) {
         float y = 34 + i * 25;
         panel(ui, row, (nui_rect){12, y, width - 24, 1}, BORDER, 0, 0);
-        label(ui, row, (nui_rect){21, y + 1, width - 50, 23}, names[i], 13, TEXT, false, false);
+        if (i < 3) {
+            button(ui, row, (nui_rect){13, y + 1, width - 30, 23}, names[i], "Kanal Aç", NUI_GHOST);
+        } else label(ui, row, (nui_rect){21, y + 1, width - 50, 23}, names[i], 13, TEXT, false, false);
         icon(ui, row, (nui_rect){width - 27, y + 6, 12, 12}, NUI_PATH_ICON_CHEVRON_RIGHT);
     }
 }
@@ -287,7 +290,8 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
             x += 13;
         }
         label(ui, row, (nui_rect){x, baseline, width - x - end, 18}, body, directory ? 12 : 13, MUTED, false, false);
-        if (discover && !header) pill(ui, row, (nui_rect){width - 57, 18, 48, 26}, "Katıl", STRONG, 0, TEXT);
+        if (discover && !header)
+            button(ui, row, (nui_rect){width - 61, 18, 52, 26}, "Katıl", "Topluluğa Katıl", NUI_PRIMARY);
         else if (*badge) pill(ui, row, (nui_rect){width - 38, (height - 21) * .5f, 26, 21}, badge, STRONG, 0, TEXT);
         else if (directory) icon(ui, row, (nui_rect){width - 23, (height - 16) * .5f, 16, 16}, NUI_PATH_ICON_CHEVRON_RIGHT);
     } else {
@@ -395,11 +399,11 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
             row_card(ui, &ui->nodes[child], page, bounds.width, preview);
 }
 
-nui_status topluyo_bootstrap_step(nui_document *document)
+nui_status topluyo_press(nui_document *document, const char *name)
 {
     nui_context *ui = nui_document_ui(document);
     if (!ui) return NUI_INVALID;
-    uint32_t slot = labeled(ui, "Canlı Olay Düğmesi");
+    uint32_t slot = labeled(ui, name);
     if (!slot || (ui->nodes[slot].modern.flags & NUI_HIDDEN)) return NUI_EMPTY;
     nui_rect box;
     nui_status status = nui_bounds(ui, ui->nodes[slot].id, &box);
@@ -454,23 +458,34 @@ void topluyo_search_cards(nui_document *document)
     }
 }
 
-void topluyo_card_tap(nui_document *document, float pixel_x, float pixel_y)
+enum topluyo_card_action topluyo_card_tap(nui_document *document, float pixel_x, float pixel_y,
+                                         char value[NUI_ACCESS_LABEL_LIMIT + 1])
 {
     nui_context *ui = nui_document_ui(document);
-    if (!ui || ui->scale <= 0) return;
+    if (!ui || ui->scale <= 0) return TOPLUYO_ACTION_NONE;
     float x = pixel_x / ui->scale, y = pixel_y / ui->scale;
     for (uint32_t i = 1; i < NUI_SLOTS; ++i) {
         nui_node *event = &ui->nodes[i];
-        if (!event->id || !is(event->label, "Kart Filtresi")) continue;
+        if (!event->id || event->kind != NUI_BUTTON) continue;
         nui_rect clip = event->clip;
         if (x < clip.x || y < clip.y || x >= clip.x + clip.width || y >= clip.y + clip.height) continue;
         const uint32_t group = event->parent;
+        if (is(event->label, "Topluluğa Katıl") && group) {
+            memcpy(value, ui->nodes[group].label, ui->nodes[group].label_bytes + 1);
+            return TOPLUYO_ACTION_JOIN;
+        }
+        if (is(event->label, "Kanal Aç") && event->bytes <= NUI_ACCESS_LABEL_LIMIT) {
+            memcpy(value, event->text, event->bytes + 1);
+            return TOPLUYO_ACTION_CHANNEL;
+        }
+        if (!is(event->label, "Kart Filtresi")) continue;
         for (uint32_t child = ui->nodes[group].first; child; child = ui->nodes[child].next) {
             nui_appearance style = ui->nodes[child].modern;
             style.variant = child == i ? NUI_PRIMARY : NUI_SECONDARY;
             nui_set_appearance(ui, ui->nodes[child].id, &style);
         }
         topluyo_search_cards(document);
-        return;
+        return TOPLUYO_ACTION_NONE;
     }
+    return TOPLUYO_ACTION_NONE;
 }

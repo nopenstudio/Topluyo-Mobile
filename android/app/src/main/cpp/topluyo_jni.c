@@ -26,6 +26,7 @@ typedef struct {
     nopen_api_ctx_t *api_ctx;
     jobject callbacks;
     jmethodID visual_page;
+    jmethodID card_action;
     JNIEnv *env;
 } topluyo_android_doc;
 
@@ -145,6 +146,7 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_open(JNIEnv *env, jobject tar
             jclass type = (*env)->GetObjectClass(env, callbacks);
             if (type) {
                 host->visual_page = (*env)->GetMethodID(env, type, "visualPage", "()Ljava/lang/String;");
+                host->card_action = (*env)->GetMethodID(env, type, "cardAction", "(I[B)Z");
                 (*env)->DeleteLocalRef(env, type);
             }
         }
@@ -208,7 +210,31 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_input(JNIEnv *env, jobject ta
     if (length) memset(data, 0, (size_t)length);
     if (status != NUI_OK) return -1;
     if (action == NUI_POINTER_UP || action == NUI_KEY_DOWN) style_page(host, env);
-    if (action == NUI_POINTER_UP) topluyo_card_tap(host->document, x, y);
+    if (action == NUI_POINTER_UP && host->card_action) {
+        char label[NUI_ACCESS_LABEL_LIMIT + 1] = {0};
+        enum topluyo_card_action card = topluyo_card_tap(host->document, x, y, label);
+        if (card != TOPLUYO_ACTION_NONE && label[0]) {
+            jsize bytes = (jsize)strlen(label);
+            jbyteArray value = (*env)->NewByteArray(env, bytes);
+            if (value) {
+                (*env)->SetByteArrayRegion(env, value, 0, bytes, (const jbyte *)label);
+                jboolean allowed = (*env)->CallBooleanMethod(env, host->callbacks, host->card_action, card, value);
+                (*env)->DeleteLocalRef(env, value);
+                if ((*env)->ExceptionCheck(env)) {
+                    (*env)->ExceptionClear(env);
+                    return -1;
+                }
+                if (allowed && card == TOPLUYO_ACTION_CHANNEL) {
+                    if (topluyo_press(host->document, "Kanal Geçişi") != NUI_OK) return -1;
+                    style_page(host, env);
+                }
+                if (allowed && card == TOPLUYO_ACTION_JOIN) {
+                    if (topluyo_press(host->document, "Canlı Olay Düğmesi") != NUI_OK) return -1;
+                    style_page(host, env);
+                }
+            }
+        }
+    }
     nui_context *ui = nui_document_ui(host->document);
     nui_kind kind;
     nui_handle focus = nui_focused(ui);
@@ -303,7 +329,7 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_bootstrap(JNIEnv *env, jobjec
     (void)target;
     topluyo_android_doc *host = from_handle(handle);
     host->script.env = env;
-    const nui_status status = topluyo_bootstrap_step(host->document);
+    const nui_status status = topluyo_press(host->document, "Canlı Olay Düğmesi");
     if (status == NUI_OK) style_page(host, env);
     return (jint)status;
 }

@@ -200,6 +200,7 @@ class TopluyoDocumentView(
                 }
                 "pano isteği" -> pasteLogin()
                 "başlangıç isteği" -> postDelayed(::bootstrap, 20L)
+                "kart durumu" -> showLoginState(value)
             }
         }
     }

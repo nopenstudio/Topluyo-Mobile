@@ -48,6 +48,7 @@ class LiveMockServer(ThreadingHTTPServer):
         self.key = secrets.token_urlsafe(24)
         self.routes = []
         self.numeric_channel_ok = False
+        self.numeric_group_join_ok = False
         self.ws_authed = False
         self.ws_subscribed = False
         self.login = "success"
@@ -96,6 +97,10 @@ class LiveHandler(BaseHTTPRequestHandler):
                 value = [{"id": 5, "nick": "Mert"}]
             elif route == "/!api/group/popular":
                 value = [{"id": 99, "name": "Açık Kaynak Türkiye", "online": 142}]
+            elif route == "/!api/group/join":
+                assert type(data["group_id"]) is int and data["group_id"] == 99
+                self.server.numeric_group_join_ok = True
+                value = 99
             elif route == "/!api/channel/list":
                 value = [{"id": 123, "name": "geliştirme"}]
             elif route == "/!api/badge/list":
@@ -248,7 +253,7 @@ def main():
                 assert srv.key not in res.stdout and srv.key not in res.stderr, "Secret leaked in E2E output!"
                 assert res.returncode == 0, res.stdout + res.stderr
                 print(res.stdout.strip(), flush=True)
-            assert srv.numeric_channel_ok and srv.ws_authed and srv.ws_subscribed
+            assert srv.numeric_channel_ok and srv.numeric_group_join_ok and srv.ws_authed and srv.ws_subscribed
             print("PASS FULL_LIVE_VULKAN_UI_E2E_ALL_6_SCREENS", flush=True)
         finally:
             srv.shutdown()

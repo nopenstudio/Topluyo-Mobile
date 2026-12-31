@@ -11,6 +11,8 @@ internal object LoginStatus {
         "Hata: Oturum güvenli biçimde kaydedilemedi.",
         "Hata: Ağ veya TLS bağlantısı kurulamadı. [GIZLI]",
         "Hata: Oturum açıldı ancak başlangıç verileri yüklenemedi.",
+        "Topluluğa katılmak için canlı oturum açın.", "Topluluğa katılma isteği kabul edildi.",
+        "Hata: Topluluk kimliği doğrulanamadı.", "Hata: Topluluğa katılma isteği reddedildi.",
     )
 
     fun display(value: String): String = if (value in messages || http.matches(value)) value else fallback

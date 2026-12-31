@@ -174,6 +174,10 @@ int main(int argc, char **argv)
     /* 5. Keşfet (live /!api/group/popular) */
     click(doc, "Keşfet");
     find_exact(doc, "Açık Kaynak Türkiye · 142 çevrimiçi");
+    topluyo_host_set_kv(&host, "katılacak sunucu", "99");
+    click(doc, "Canlı");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Topluluğa katılma isteği kabul edildi."));
+    puts("PASS DISCOVER_JOIN_NUMERIC_GROUP_ID");
     puts("PASS LIVE_SCREEN_5_KESFET");
 
     /* 6. Kanal İçi Sohbet (live /!api/post/list + /!api/post/add numeric channel_id) */
