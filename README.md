@@ -1,34 +1,22 @@
-# Topluyo Mobil
+# Topluyo Mobile (`studio.nopen.topluyo`)
 
-Topluyo'nun NopenScript v2 Android istemcisi. Bu dal, NopenUI önizlemesini
-ve normal kullanıcı protokolü için bağımsız istemci kütüphanesini içerir.
-Önizleme verileri yereldir. Tasarımdaki bazı kartlar, eylemler ve görseller
-henüz etkileşimli veya ayrıntılı değildir. Profil, yazılı şartnameye göre
-hazırlandı. Canlı oturum bağlantısı, Android bildirim yönlendirmesi ve ücretli tema
-sunucu doğrulaması beklemede.
+Açık kaynak (`Apache-2.0`) **NopenScript v2 + NopenUI Vulkan** tabanlı bağımsız Topluyo mobil istemcisi.
 
-## Derleme ve test
+## Öne Çıkanlar
 
-CI, sabitlenmiş NopenEngine, NopenScript ve nopenos kaynaklarını kullanır.
-Derleme için `NOPEN_ENGINE_DIR`, `NOPEN_SDK_DIR` ve `NOPEN_COMPILER_DLL`
-değişkenlerini ayarlayın, ardından `python3 scripts/build.py` çalıştırın.
-CI, kullanılan revizyonları ve ön koşul derleme komutlarını içerir.
+- **Sakin Karbon Tasarım Dili (6 Ekran):** `#0B0D12` zemin, `#141720` kartlar, `1px #232836` kenarlık, yalnızca aktif odak / ana eylemler / okunmamış rozetlerde `#D946EF` macenta ve `#22C55E` çevrimiçi göstergesi; minimalist gülen yüz vektör logosu + beyaz `"Topluyo"` başlığı.
+- **Canlı `/!apis` + `/!direct` Vulkan Bağlantısı:**
+  - `Önizleme Modu` (oturum anahtarsız sunum) ve `Canlı Mod` (`CLIENT_KEY` / Bearer token, Android Keystore AES-256-GCM özel deposunda saklanır, tüm loglarda `[GIZLI]` maskelenir).
+  - Gerçek `POST /!apis` (`group/list`, `message/list/user`, `user/friends`, `user/info`, `group/popular`, `channel/list`, `badge/list`, `group/online`, `post/list`) ve sayısal `channel_id` (`int`) ile `/!api/post/add`.
+  - `/!direct` WebSocket akışıyla tek kare uyandırma (boşta `0 FPS`) ve `bildirim.nbl` üzerinden tekilleştirilmiş Android sistem bildirimleri.
+  - `kodluyo/TOPLUYO_v210` kaynağında doğrulanmayan ikincil alanlar `UNVERIFIED_IN_V210` olarak zarif boş/yerel durum gösterir; uydurma API ucu eklenmez.
+- **Açık Kaynak Tema Motoru (`libs/tema-motoru.ns` & `ThemeStorage.kt`):**
+  - Uygulama içine yalnızca ücretsiz `Sakin Karbon` gömülüdür.
+  - İndirilebilir Turbo temalar yalnızca `Context.filesDir/themes/<tema_id>/` dizinine iner; yol kaçışı (`..`) reddi, SHA-256 doğrulama, zorunlu `%75–%85` karartma perdesi (`scrim`) ve `TurboYetkiKontrol` kancası uygulanır.
+- **Bağımsız `Topluyo.apk` (`android/`):**
+  - Gömülü `Topluyo.app` ve tüm `.nbl` kitaplıklarıyla haricî Runtime veya dosya seçici gerektirmeden doğrudan Vulkan yüzeyinde açılır.
+  - Çift ABI (`arm64-v8a` + `x86_64`) **16 KiB ELF + ZIP** hizalama, Android 14+ `ForegroundService` (`remoteMessaging|dataSync`), `ConnectivityManager.NetworkCallback`, kısa süreli kapsamlı `PARTIAL_WAKE_LOCK`, `POST_NOTIFICATIONS` ve pil optimizasyonu muafiyet yönlendirmesi.
 
-`scripts/test-navigation.sh` derlenmiş NopenUI belgesini açar.
-`NOPEN_RUNTIME` değişkeni C11 nopenruntime çalıştırıcısını göstermelidir.
-`python3 tests/mock_protocol.py` yerel sunucu ile oturum, REST ve
-WebSocket davranışını denetler. Üretim protokolünün kaynak referansları
-[protokol belgesinde](docs/PROTOCOL_USER.md) bulunur.
+## Lisans
 
-## Android önizleme
-
-`Topluyo.app`, `arayüz.nbl`, `tema-motoru.nbl` ve
-`topluyo-önizleme.nbl` dosyalarını aynı klasöre kopyalayın. Vulkan destekli
-Nopen Runtime'da **Klasörde .app ara** ile klasörü seçin.
-**Topluyo.app → Çalıştır → Önizleme Modu** ile yerel ekranları açın.
-
-Android bildirim yönlendiricisini de derlemek için
-`NOPEN_ANDROID_NOTIFICATION_NBL` değişkenini NopenEditor'den üretilen
-`bildirim.nbl` dosyasına ayarlayın. NPM2 bildirimi aynı klasörde bulunur.
-Yerel protokol testi, yönlendiricinin bildirim fiiline gönderdiği çağrıları
-test sağlayıcısıyla sayar. [Tema yetki sözleşmesi](docs/TEMA_YETKISI.md)
+Bu depo **Apache License 2.0** ([LICENSE](LICENSE)) ile lisanslanmıştır.

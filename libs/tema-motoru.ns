@@ -1,13 +1,124 @@
+// Açık kaynak NopenUI tema motoru (Apache-2.0).
+// Uygulama içinde yalnızca ücretsiz Sakin Karbon teması gömülüdür.
+// İndirilebilir Turbo tema paketleri Context.filesDir/themes/<tema_id>/ altına
+// SHA-256 doğrulama, yol kaçışı reddi ve zorunlu %75–85 karartma perdesiyle kurulur.
+// Sunucu tarafı Turbo tema yetki API adresi: UNVERIFIED_IN_V210.
+
 Fiil oluştur varsayılan tema: {
-    // Tuval, yüzey, yükselti, kart, vurgu, tehlike, başarı, metin, ikincil, çizgi, vurgu üstü.
+    // Tuval (#0B0D12), yüzey (#141720), yükselti (#1B1F2C), kart (#141720),
+    // vurgu (#D946EF), tehlike (#F06553), başarı (#22C55E), metin (#F3F4F6),
+    // ikincil (#9CA3AF), çizgi (#232836), vurgu üstü (#F3F4F6).
     Renkler: [724242, 1316640, 1777188, 1316640, 14239471, 15754067,
         2278750, 15987958, 10265519, 2304054, 15987958].
-    // Duvar kâğıdı karartma yüzdesi, rozet kenar genişliği ve silik metin.
     ["Sakin Karbon", Renkler, 80, 1, 7033984] tut.
+}
+
+Fiil oluştur tema yolu geçerli mi: Yazı Kimlik {
+    Geçerli: 1.
+    Kimlik = "" ise { Geçerli: 0. }
+    (Kimlik, ".." >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+    (Kimlik, "/" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+    (Kimlik, "\\" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+    (Kimlik, ":" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+    (Kimlik, " " >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+    (Kimlik, "." >> Metin'deki başlar mı) = 1 ise { Geçerli: 0. }
+    Geçerli tut.
+}
+
+Fiil oluştur karartma sınırı: Tam Oran {
+    Sınırlı: Oran.
+    Alt Fark: (Oran - 75) >> Metin'deki tamı yaz.
+    (Alt Fark, "-" >> Metin'deki başlar mı) = 1 ise { Sınırlı: 75. }
+    Üst Fark: (85 - Oran) >> Metin'deki tamı yaz.
+    (Üst Fark, "-" >> Metin'deki başlar mı) = 1 ise { Sınırlı: 85. }
+    Sınırlı tut.
 }
 
 Fiil oluştur tema yetki kontrol: Yazı Tema Adı {
     İzin: 0.
     Tema Adı = "Sakin Karbon" ise { İzin: 1. }
     İzin tut.
+}
+
+Fiil oluştur turbo yetki kontrol: Yazı Tema Kimliği, Tam Turbo Yetkili {
+    İzin: 0.
+    Tema Kimliği = "sakin-karbon" ise { İzin: 1. }
+    Tema Kimliği = "Sakin Karbon" ise { İzin: 1. }
+    İzin = 0 ise {
+        Geçerli: 1.
+        Tema Kimliği = "" ise { Geçerli: 0. }
+        (Tema Kimliği, ".." >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, "/" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, "\\" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, ":" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, " " >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, "." >> Metin'deki başlar mı) = 1 ise { Geçerli: 0. }
+        Geçerli = 1 ise {
+            Turbo Yetkili = 1 ise { İzin: 1. }
+        }
+    }
+    İzin tut.
+}
+
+Fiil oluştur tema kurulum yolu: Yazı Kök Dizin, Yazı Tema Kimliği {
+    Yol: "".
+    (Kök Dizin = "") değil ise {
+        Geçerli: 1.
+        Tema Kimliği = "" ise { Geçerli: 0. }
+        (Tema Kimliği, ".." >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, "/" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, "\\" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, ":" >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, " " >> Metin'deki içerir) = 1 ise { Geçerli: 0. }
+        (Tema Kimliği, "." >> Metin'deki başlar mı) = 1 ise { Geçerli: 0. }
+        Geçerli = 1 ise {
+            Yol: Kök Dizin + "/themes/" + Tema Kimliği + "/tema.ntema.json".
+        }
+    }
+    Yol tut.
+}
+
+Fiil oluştur tema paketi doğrula: Yazı Kimlik, Yazı Paket Metni, Yazı Beklenen Özet, Tam Turbo Yetkili {
+    Sonuç: [0, "", [], 80, "Geçersiz tema paketi"].
+    Geçerli Yol: 1.
+    Kimlik = "" ise { Geçerli Yol: 0. }
+    (Kimlik, ".." >> Metin'deki içerir) = 1 ise { Geçerli Yol: 0. }
+    (Kimlik, "/" >> Metin'deki içerir) = 1 ise { Geçerli Yol: 0. }
+    (Kimlik, "\\" >> Metin'deki içerir) = 1 ise { Geçerli Yol: 0. }
+    (Kimlik, ":" >> Metin'deki içerir) = 1 ise { Geçerli Yol: 0. }
+    (Kimlik, " " >> Metin'deki içerir) = 1 ise { Geçerli Yol: 0. }
+    (Kimlik, "." >> Metin'deki başlar mı) = 1 ise { Geçerli Yol: 0. }
+    Geçerli Yol = 0 ise {
+        Sonuç: [0, "", [], 80, "Yol kaçışı engellendi"].
+    }
+    Geçerli Yol = 1 ise {
+        Yetkili: 0.
+        Kimlik = "sakin-karbon" ise { Yetkili: 1. }
+        Kimlik = "Sakin Karbon" ise { Yetkili: 1. }
+        Turbo Yetkili = 1 ise { Yetkili: 1. }
+        Yetkili = 0 ise {
+            Sonuç: [0, "", [], 80, "Turbo tema yetkisi doğrulanamadı (UNVERIFIED_IN_V210)"].
+        }
+        Yetkili = 1 ise {
+            Gerçek Özet: Paket Metni >> Kodlama'daki özetle.
+            (Gerçek Özet = Beklenen Özet) değil ise {
+                Sonuç: [0, "", [], 80, "SHA-256 tema özeti uyuşmadı"].
+            }
+            Gerçek Özet = Beklenen Özet ise {
+                Belge: Paket Metni >> JSON'daki ayrıştır.
+                Ad: Belge, "ad" >> JSON'daki alan.
+                Ham Karartma: Belge, "karartma" >> JSON'daki alan.
+                Belge >> JSON'daki kapat.
+                Karartma: Ham Karartma.
+                Alt Fark: (Ham Karartma - 75) >> Metin'deki tamı yaz.
+                (Alt Fark, "-" >> Metin'deki başlar mı) = 1 ise { Karartma: 75. }
+                Üst Fark: (85 - Ham Karartma) >> Metin'deki tamı yaz.
+                (Üst Fark, "-" >> Metin'deki başlar mı) = 1 ise { Karartma: 85. }
+                Renkler: [724242, 1316640, 1777188, 1316640, 14239471, 15754067,
+                    2278750, 15987958, 10265519, 2304054, 15987958].
+                Sonuç: [1, Ad, Renkler, Karartma, "Tema doğrulandı"].
+            }
+        }
+    }
+    Sonuç tut.
 }

@@ -1,95 +1,254 @@
 kat "arayüz".
+kat "temamotoru".
+kat "topluyocanlı".
 kat "topluyoönizleme".
 
 Pencere oluştur Topluyo: {
     Uygulama Teması: varsayılan tema.
     Uygulama Teması₂ >> renk düzeni.
-    Metin oluştur Marka Adı: { "◡  Topluyo" >> metin. }
 
-    Sütun oluştur Giriş Ekranı: {
-        220 >> yükselt.
+    Metin oluştur Marka Adı: {
+        "Topluyo" >> metin.
+        "smile" >> ikon.
+        15987958 >> renk.
+    }
+    Düğme oluştur Canlı Olay Düğmesi: {
+        "Canlı" >> metin.
+        Hayalet >> rol.
+        kapat.
+        Fiil oluştur tıkla: {
+            Sohbet Açık: 0.
+            ("aktif ekran" >> özel oku) = "sohbet" ise { Sohbet Açık: 1. }
+            Adet: Sohbet Açık >> canlı soketten çek.
+            (Adet = 0) değil ise {
+                Yeni Sayı: "okunmamış sayısı" >> özel oku.
+                ("Canlı · " + Yeni Sayı + " yeni") >> bu'daki metin.
+            }
+        }
+    }
+
+    Kart oluştur Giriş Ekranı: {
+        260 >> yükselt.
+        16 >> iç boşluk.
+        12 >> boşluk.
         Metin oluştur Giriş Başlığı: { "Topluyo cihaz anahtarıyla bağlan" >> metin. }
         Şifre Girişi oluştur Oturum Anahtarı: { "Oturum anahtarı" >> metin. }
         Düğme oluştur Bağlanma: {
             "Bağlan" >> metin.
+            Birincil >> rol.
+            360 >> genişlet.
             Fiil oluştur tıkla: {
+                Oturum Şifresi: "Oturum Anahtarı" >> yazı al.
                 "Oturum Anahtarı" >> alanı temizle.
-                "Canlı bağlantı bu pakette kullanılamıyor" >> bu'daki metin.
+                Sonuç: Oturum Şifresi >> canlı oturum kur.
+                Sonuç₁ = 1 ise {
+                    "aktif ekran", "sunucular" >> özel yaz.
+                    "Canlı Olay Düğmesi" >> alanı aç.
+                    ekranı sıfırla.
+                    sunucuları göster.
+                }
+                Sonuç₁ = 0 ise { Sonuç₂ >> bu'daki metin. }
             }
         }
         Düğme oluştur Önizleme: {
             "Önizleme Modu" >> metin.
-            Fiil oluştur tıkla: { ekranı sıfırla. sunucuları göster. }
+            İkincil >> rol.
+            360 >> genişlet.
+            Fiil oluştur tıkla: {
+                "canlı mod", "0" >> özel yaz.
+                "aktif ekran", "sunucular" >> özel yaz.
+                "Canlı Olay Düğmesi" >> alanı kapat.
+                ekranı sıfırla.
+                sunucuları göster.
+            }
         }
     }
 
-    Sütun oluştur Önizleme Alanı: {
-        468 >> yükselt.
+    Düğme oluştur Üst Anahtar: {
+        "Sunucularım   |   Sunucum" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        38 >> yükselt.
         kapat.
-        Düğme oluştur Üst Anahtar: {
-            "Sunucularım   |   Sunucum" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
+        Fiil oluştur tıkla: {
+            "aktif ekran", "sunucum" >> özel yaz.
+            ekranı sıfırla.
+            sunucumu göster.
         }
-        Düğme oluştur Arkadaşlara Git: {
-            "Mesajlar   |   Arkadaşlar (2)" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. arkadaşları göster. }
+    }
+    Düğme oluştur Arkadaşlara Git: {
+        "Mesajlar   |   Arkadaşlar (2)" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        38 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            "aktif ekran", "arkadaşlar" >> özel yaz.
+            ekranı sıfırla.
+            arkadaşları göster.
         }
-        Düğme oluştur Mesajlara Dön: {
-            "Arkadaşlar (2)   |   Mesajlar" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. mesajları göster. }
+    }
+    Düğme oluştur Mesajlara Dön: {
+        "Arkadaşlar (2)   |   Mesajlar" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        38 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            "aktif ekran", "dm" >> özel yaz.
+            ekranı sıfırla.
+            mesajları göster.
         }
-        Metin Girişi oluştur Sunucu Arama: { "Ara…" >> metin. }
-        Kaydırılabilir Liste oluştur Ekran İçeriği: { 286 >> yükselt. }
-        Düğme oluştur Kanal Geçişi: {
-            "# geliştirme" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. sohbeti göster. }
+    }
+
+    Metin Girişi oluştur Sunucu Arama: {
+        "Ara…" >> metin.
+        kapat.
+    }
+
+    Rozet oluştur Sunucu Rozeti: {
+        "Nopen Community · ● 42 çevrimiçi · 7 okunmamış" >> metin.
+        14239471 >> renk.
+        kapat.
+    }
+
+    Metin oluştur Hızlı Erişim: {
+        "Hızlı Erişim · ● Deniz  ● Mert  ● Zeynep  ● Kerem  ● Selin" >> metin.
+        2278750 >> renk.
+        kapat.
+    }
+
+    Kaydırılabilir Liste oluştur Ekran İçeriği: {
+        360 >> yükselt.
+        kapat.
+    }
+
+    Satır oluştur Kod Bloğu: {
+        34 >> yükselt.
+        6 >> boşluk.
+        kapat.
+        Metin oluştur Kod Anahtar: { "kat" >> metin. 44 >> genişlet. 16020150 >> renk. }
+        Metin oluştur Kod Metin: { "\"topluyo\" · \"Merhaba!\"" >> metin. 216 >> genişlet. 16486972 >> renk. }
+        Metin oluştur Kod Boru: { ">> yanıtla." >> metin. 116 >> genişlet. 15987958 >> renk. }
+    }
+
+    Düğme oluştur Kanal Geçişi: {
+        "# geliştirme · 42 çevrimiçi" >> metin.
+        Birincil >> rol.
+        392 >> genişlet.
+        42 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            "aktif ekran", "sohbet" >> özel yaz.
+            ekranı sıfırla.
+            sohbeti göster.
         }
-        Düğme oluştur Temalara Git: {
-            "Görünüm ve Temalar" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. temaları göster. }
+    }
+
+    Düğme oluştur Temalara Git: {
+        "Görünüm ve Temalar" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        42 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            "aktif ekran", "temalar" >> özel yaz.
+            ekranı sıfırla.
+            temaları göster.
         }
-        Düğme oluştur Kilitli Tema: {
-            "Kilitli tema" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { "Sunucudan tema yetkisi alınamadı" >> bu'daki metin. }
-        }
-        Satır oluştur Sohbet İşlemleri: {
-            Düğme oluştur Kanallara Dön: {
-                "←" >> metin. İkincil >> rol.
-                Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
-            }
-            Metin Girişi oluştur İleti Kutusu: {
-                "#geliştirme kanalına yaz…" >> metin.
-                Fiil oluştur gönder: { önizleme gönder. }
-            }
-            Düğme oluştur Gönderme: {
-                "Gönder" >> metin.
-                Fiil oluştur tıkla: { önizleme gönder. }
+    }
+
+    Düğme oluştur Kilitli Tema: {
+        "Kilitli tema" >> metin.
+        İkincil >> rol.
+        392 >> genişlet.
+        42 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            Yetki: "kizil-gece", 0 >> turbo yetki kontrol.
+            Yetki = 0 ise {
+                "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)" >> bu'daki metin.
             }
         }
     }
 
-    Satır oluştur Alt Menü: {
+    Satır oluştur Sohbet İşlemleri: {
+        42 >> yükselt.
+        6 >> boşluk.
+        kapat.
+        Düğme oluştur Kanallara Dön: {
+            "←" >> metin.
+            İkincil >> rol.
+            52 >> genişlet.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "sunucum" >> özel yaz.
+                ekranı sıfırla.
+                sunucumu göster.
+            }
+        }
+        Metin Girişi oluştur İleti Kutusu: {
+            "İleti yaz…" >> metin.
+            242 >> genişlet.
+            Fiil oluştur gönder: { ileti gönder. }
+        }
+        Düğme oluştur Gönderme: {
+            "Gönder" >> metin.
+            Birincil >> rol.
+            86 >> genişlet.
+            Fiil oluştur tıkla: { ileti gönder. }
+        }
+    }
+
+    Izgara oluştur Alt Menü: {
+        5 >> sütun.
+        44 >> yükselt.
+        4 >> boşluk.
         Alt Orta >> sabitle.
         kapat.
         Düğme oluştur Sunucu Sekmesi: {
-            "Sunucular" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. sunucuları göster. }
+            "Sunucular" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "sunucular" >> özel yaz.
+                ekranı sıfırla.
+                sunucuları göster.
+            }
         }
         Düğme oluştur Mesaj Sekmesi: {
-            "DM" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. mesajları göster. }
+            "DM" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "dm" >> özel yaz.
+                ekranı sıfırla.
+                mesajları göster.
+            }
         }
         Düğme oluştur Oluşturma: {
-            "Oluştur (+)" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. sunucumu göster. }
+            "Oluştur +" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "sunucum" >> özel yaz.
+                ekranı sıfırla.
+                sunucumu göster.
+            }
         }
         Düğme oluştur Keşif Sekmesi: {
-            "Keşfet" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. keşfi göster. }
+            "Keşfet" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "keşfet" >> özel yaz.
+                ekranı sıfırla.
+                keşfi göster.
+            }
         }
         Düğme oluştur Profil Sekmesi: {
-            "Profil" >> metin. İkincil >> rol.
-            Fiil oluştur tıkla: { ekranı sıfırla. profili göster. }
+            "Profil" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "aktif ekran", "profil" >> özel yaz.
+                ekranı sıfırla.
+                profili göster.
+            }
         }
     }
 }

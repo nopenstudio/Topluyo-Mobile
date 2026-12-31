@@ -1,0 +1,179 @@
+#define _POSIX_C_SOURCE 200809L
+#include "canvas.h"
+#include "host_providers.h"
+#include "nopenui/document.h"
+#include "nopenui/modern.h"
+#include "nopenui/vulkan.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(cond) do { \
+    if (!(cond)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); exit(1); } \
+} while (0)
+
+enum { WIDTH = 1080, HEIGHT = 1920 };
+static const float SCALE = 2.5f;
+
+struct search {
+    const char *title;
+    nui_handle handle;
+};
+
+static void match(void *data, const nui_paint_item_v3 *paint)
+{
+    struct search *query = data;
+    size_t length = strlen(query->title);
+    if ((paint->base.item.text_bytes == length && !memcmp(paint->base.item.text, query->title, length)) ||
+        (paint->placeholder_bytes == length && !memcmp(paint->placeholder, query->title, length)))
+        query->handle = paint->handle;
+}
+
+static nui_handle find(nui_document *document, const char *title)
+{
+    struct search query = {title, 0};
+    CHECK(nui_visit_v3(nui_document_ui(document), match, &query) == NUI_OK);
+    if (!query.handle) fprintf(stderr, "Missing control: %s\n", title);
+    CHECK(query.handle != 0);
+    return query.handle;
+}
+
+static void click(nui_document *document, const char *title)
+{
+    nui_context *ui = nui_document_ui(document);
+    nui_rect bounds;
+    CHECK(nui_bounds(ui, find(document, title), &bounds) == NUI_OK);
+    nui_input input = {
+        .action = NUI_POINTER_DOWN,
+        .x = (bounds.x + bounds.width / 2.0f) * SCALE,
+        .y = (bounds.y + bounds.height / 2.0f) * SCALE
+    };
+    CHECK(nui_document_input(document, &input) == NUI_OK);
+    input.action = NUI_POINTER_UP;
+    CHECK(nui_document_input(document, &input) == NUI_OK);
+}
+
+static nui_document_package read_package(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    CHECK(file != NULL && fseek(file, 0, SEEK_END) == 0);
+    long length = ftell(file);
+    CHECK(length > 0 && fseek(file, 0, SEEK_SET) == 0);
+    uint8_t *data = malloc((size_t)length);
+    CHECK(data && fread(data, 1, (size_t)length, file) == (size_t)length && fclose(file) == 0);
+    return (nui_document_package){data, (size_t)length};
+}
+
+static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, nui_vk *vk,
+                                    const char *out_dir, const char *name, uint64_t *clock_ms)
+{
+    nui_context *ui = nui_document_ui(doc);
+    /* Settle any transition animations cleanly before idle measurement. */
+    for (int settle = 0; settle < 20; settle++) {
+        *clock_ms += 100;
+        if (nui_document_animate(doc, *clock_ms) == 0 && nui_document_wake_ms(doc) == UINT32_MAX)
+            break;
+    }
+
+    const void *pixels = NULL;
+    nui_vk_damage_v1 damage = {0};
+    CHECK(canvas_draw_modern(canvas, ui, WIDTH, HEIGHT, 1.0f, 1.0f));
+    CHECK(nui_vk_read_shapes_damage_v1(vk, WIDTH, HEIGHT, canvas->shapes, canvas->shape_count,
+                                       VK_TRUE, &pixels, &damage) == VK_SUCCESS);
+    CHECK(pixels != NULL && nui_vk_draw_calls(vk) > 0);
+
+    char path[4096];
+    CHECK(snprintf(path, sizeof(path), "%s/%s.ppm", out_dir, name) < (int)sizeof(path));
+    FILE *f = fopen(path, "wb");
+    CHECK(f != NULL);
+    fprintf(f, "P6\n%u %u\n255\n", WIDTH, HEIGHT);
+    uint8_t row[WIDTH * 3];
+    for (uint32_t y = 0; y < HEIGHT; y++) {
+        const uint8_t *src = (const uint8_t *)pixels + (size_t)y * WIDTH * 4;
+        for (uint32_t x = 0; x < WIDTH; x++) {
+            row[x * 3 + 0] = src[x * 4 + 2];
+            row[x * 3 + 1] = src[x * 4 + 1];
+            row[x * 3 + 2] = src[x * 4 + 0];
+        }
+        CHECK(fwrite(row, 1, sizeof(row), f) == sizeof(row));
+    }
+    CHECK(fclose(f) == 0);
+
+    /* Verify 0 FPS idle over >=350 ms: zero animations, zero revision changes, zero GPU draws. */
+    uint32_t wake_ms = nui_document_wake_ms(doc);
+    uint64_t rev_before = nui_revision(ui);
+    uint32_t idle_draws = 0;
+    for (int step = 0; step < 7; step++) {
+        *clock_ms += 50;
+        uint32_t animated = nui_document_animate(doc, *clock_ms);
+        CHECK(animated == 0);
+        CHECK(nui_revision(ui) == rev_before);
+        CHECK(canvas_draw_modern(canvas, ui, WIDTH, HEIGHT, 1.0f, 1.0f));
+        CHECK(nui_vk_read_shapes_damage_v1(vk, WIDTH, HEIGHT, canvas->shapes, canvas->shape_count,
+                                           VK_FALSE, &pixels, &damage) == VK_SUCCESS);
+        idle_draws += nui_vk_draw_calls(vk);
+    }
+    CHECK(idle_draws == 0);
+    printf("PASS RENDER_1080x1920 screen=%s shapes=%u idle_350ms_draws=%u wake_ms=%u\n",
+           name, canvas->shape_count, idle_draws, wake_ms);
+}
+
+int main(int argc, char **argv)
+{
+    CHECK(argc == 11);
+    const char *out_dir = argv[1];
+    const char *font_path = argv[2];
+    nui_document_package app = read_package(argv[3]);
+    nui_document_package libs[7];
+    for (int i = 0; i < 7; i++) libs[i] = read_package(argv[4 + i]);
+
+    topluyo_host_state host = {0};
+    nui_document *doc = NULL;
+    char diag[512];
+    nui_status st = nui_document_open_hosted(app, libs, 7, topluyo_configure_host, &host,
+                                             &doc, diag, sizeof(diag));
+    if (st != NUI_OK) fprintf(stderr, "open failed: %s\n", diag);
+    free((void *)app.bytes);
+    for (int i = 0; i < 7; i++) free((void *)libs[i].bytes);
+    CHECK(st == NUI_OK);
+
+    preview_canvas canvas = {0};
+    CHECK(canvas_open(&canvas, font_path));
+    canvas_bold_font(&canvas, "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf");
+    canvas_scale(&canvas, nui_document_ui(doc), SCALE);
+    CHECK(nui_document_resize(doc, WIDTH, HEIGHT, SCALE) == NUI_OK);
+
+    nui_vk *vk = NULL;
+    CHECK(nui_vk_create_offscreen(VK_TRUE, &vk) == VK_SUCCESS);
+    printf("VULKAN_DEVICE %s\n", nui_vk_device(vk)->deviceName);
+
+    uint64_t clock_ms = 1000;
+    click(doc, "Önizleme Modu");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-01-sunucular", &clock_ms);
+
+    click(doc, "DM");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-02-dm", &clock_ms);
+
+    click(doc, "Sunucular");
+    click(doc, "Sunucularım   |   Sunucum");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-03-sunucum", &clock_ms);
+
+    click(doc, "Profil");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-04-profil", &clock_ms);
+
+    click(doc, "Keşfet");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
+
+    click(doc, "Sunucular");
+    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "# geliştirme · 42 çevrimiçi");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-06-sohbet", &clock_ms);
+
+    nui_vk_destroy(vk);
+    canvas_close(&canvas);
+    nui_document_close(doc);
+    topluyo_host_destroy(&host);
+    puts("PASS LAVAPIPE_6_SCREENS_1080x1920_AND_0FPS");
+    return 0;
+}

@@ -151,7 +151,7 @@ def execute():
                    "--reference", sink, "--reference", router,
                    "--import", "tema yetki kontrol", "temamotoru", "tema yetki kontrol",
                    "--import", "olay bildir", "topluyobildirim", "olay bildir", *imports,
-                   *[item for name in ("os.ag", "os.bayt", "os.json")
+                   *[item for name in ("os.ag", "os.bayt", "os.json", "os.kodlama")
                      for item in ("--native-manifest", SDK / f"{name}.npm2")],
                    *console_policy, *native_sdk(source))
     with MockServer() as mock:

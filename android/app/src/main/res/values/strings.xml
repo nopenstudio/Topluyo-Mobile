@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Topluyo</string>
+    <string name="topluyo_open_failed">Topluyo Vulkan yüzeyi başlatılamadı.</string>
+    <string name="live_service_channel_name">Topluyo Canlı Bağlantı</string>
+    <string name="live_service_channel_desc">Anlık ileti ve bildirim bağlantısı</string>
+    <string name="live_service_status">Canlı bildirim bağlantısı etkin</string>
+</resources>

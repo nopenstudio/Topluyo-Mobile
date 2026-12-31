@@ -1,25 +1,43 @@
 kat "arayüz".
+kat "topluyocanlı".
 
 Fiil oluştur ekranı sıfırla: {
     "Giriş Ekranı" >> alanı kapat.
-    "Önizleme Alanı" >> alanı aç.
     "Üst Anahtar" >> alanı kapat.
     "Arkadaşlara Git" >> alanı kapat.
     "Mesajlara Dön" >> alanı kapat.
     "Sunucu Arama" >> alanı kapat.
+    "Sunucu Rozeti" >> alanı kapat.
+    "Hızlı Erişim" >> alanı kapat.
+    "Kod Bloğu" >> alanı kapat.
     "Kanal Geçişi" >> alanı kapat.
     "Temalara Git" >> alanı kapat.
     "Kilitli Tema" >> alanı kapat.
     "Sohbet İşlemleri" >> alanı kapat.
+    "Ekran İçeriği" >> alanı aç.
     "Alt Menü" >> alanı aç.
     "Ekran İçeriği" >> alanı temizle.
 }
 
-Fiil oluştur önizleme gönder: {
+Fiil oluştur ileti gönder: {
     İleti: "İleti Kutusu" >> yazı al.
     (İleti = "") değil ise {
-        "Ekran İçeriği", İleti >> satır ekle.
-        "İleti Kutusu" >> alanı temizle.
+        Canlı: canlı mod mu.
+        Canlı = 1 ise {
+            Gönderildi: İleti >> canlı ileti gönder.
+            Gönderildi = 1 ise {
+                Takma: "kullanıcı takma" >> özel oku.
+                Takma = "" ise { Takma: "Ben". }
+                "Ekran İçeriği", Takma + " · " + İleti >> satır ekle.
+                "İleti Kutusu" >> alanı temizle.
+            }
+            Gönderildi = 0 ise {
+                "Ekran İçeriği", "İleti gönderilemedi · Bağlantıyı kontrol edin." >> satır ekle.
+            }
+        }
+        Canlı = 0 ise {
+            "Ekran İçeriği", "Deniz · " + İleti >> satır ekle.
+            "İleti Kutusu" >> alanı temizle.
+        }
     }
 }
-

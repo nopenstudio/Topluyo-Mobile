@@ -34,3 +34,62 @@ Fiil oluştur toplu istek: Tam Ağ Kolu, Yazı Adres, Yazı Anahtar, Yazı Komut
     [Kod, Gövde, Süre] tut.
 }
 
+Fiil oluştur yazı alan: Tam Belge, Yazı Anahtar, Yazı Yedek {
+    Son: Yedek.
+    Anahtarlar: Belge >> JSON'daki anahtarlar.
+    Metin Hali: Anahtarlar >> JSON'daki listele.
+    (Metin Hali, "\"" + Anahtar + "\"" >> Metin'deki içerir) = 1 ise {
+        Son: Belge, Anahtar >> JSON'daki alan.
+    }
+    Son tut.
+}
+
+Fiil oluştur tam alan: Tam Belge, Yazı Anahtar, Tam Yedek {
+    Son: Yedek.
+    Anahtarlar: Belge >> JSON'daki anahtarlar.
+    Metin Hali: Anahtarlar >> JSON'daki listele.
+    (Metin Hali, "\"" + Anahtar + "\"" >> Metin'deki içerir) = 1 ise {
+        Son: Belge, Anahtar >> JSON'daki alan.
+    }
+    Son tut.
+}
+
+Fiil oluştur dizi kuyruğu: Liste Kollar {
+    Kuyruk: Koleksiyon'daki Kuyruk'taki kur.
+    Metin Hali: Kollar >> JSON'daki listele.
+    Uzunluk: Metin Hali >> Metin'deki uzunluk.
+    (Uzunluk = 0) değil ise {
+        (Uzunluk = 1) değil ise {
+            (Uzunluk = 2) değil ise {
+                İçerik: Metin Hali, 1, Uzunluk - 2 >> Metin'deki parçala.
+                İç Uzunluk: İçerik >> Metin'deki uzunluk.
+                Konum: 0.
+                Parça: "".
+                (İç Uzunluk = 0) değil ise {
+                    {
+                        Harf: İçerik, Konum, 1 >> Metin'deki parçala.
+                        Harf = "," ise {
+                            (Parça = "") değil ise {
+                                Kol: Parça >> Metin'deki sayıya çevir.
+                                Kuyruk, Kol >> Koleksiyon'daki Kuyruk'taki tam ekle.
+                                Parça: "".
+                            }
+                        }
+                        (Harf = ",") değil ise {
+                            (Harf = " ") değil ise {
+                                Parça: Parça + Harf.
+                            }
+                        }
+                        Konum: Konum + 1.
+                        (Konum = İç Uzunluk) değil ise tekrarla.
+                    }
+                    (Parça = "") değil ise {
+                        Kol: Parça >> Metin'deki sayıya çevir.
+                        Kuyruk, Kol >> Koleksiyon'daki Kuyruk'taki tam ekle.
+                    }
+                }
+            }
+        }
+    }
+    Kuyruk tut.
+}
