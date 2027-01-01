@@ -59,9 +59,10 @@ Fiil oluştur sunucumu göster: {
     }
     Düğme oluştur Kanal Geçişi: {
         "# geliştirme · 42 çevrimiçi" >> metin.
-        Birincil >> rol.
-        392 >> genişlet.
-        42 >> yükselt.
+        Hayalet >> rol.
+        Sağ Üst Köşe >> sabitle.
+        1 >> genişlet.
+        1 >> yükselt.
         kapat.
         Fiil oluştur tıkla: {
             "sohbet" >> sayfayı çiz.

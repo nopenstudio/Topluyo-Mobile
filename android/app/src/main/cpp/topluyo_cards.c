@@ -666,6 +666,23 @@ static void chat_controls(nui_context *ui, nui_rect list)
     nui_set_appearance(ui, ui->nodes[send].id, &style);
 }
 
+static void place_profile_footer(nui_context *ui, const nui_node *list, nui_rect bounds)
+{
+    const uint32_t themes = labeled(ui, "Temalara Git"), menu = labeled(ui, "Alt Menü");
+    nui_rect bar;
+    if (!themes || !menu || nui_bounds(ui, ui->nodes[menu].id, &bar) != NUI_OK) return;
+    const float available = bar.y - bounds.y - 56;
+    if (available < 70) return;
+    float filled = 0;
+    for (uint32_t child = list->first; child; child = ui->nodes[child].next) {
+        const nui_node *row = &ui->nodes[child];
+        if (!(row->modern.flags & NUI_HIDDEN)) filled += row->layout.height + list->layout.gap;
+    }
+    const float height = fminf(available, fmaxf(50, filled));
+    nui_place(ui, list->id, &(nui_rect){bounds.x, bounds.y, bounds.width, height});
+    nui_place(ui, ui->nodes[themes].id, &(nui_rect){bounds.x, bounds.y + height + 6, bounds.width, 42});
+}
+
 void topluyo_style_page(nui_document *document, const char *page, bool preview)
 {
     nui_context *ui = nui_document_ui(document);
@@ -712,6 +729,7 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
     for (uint32_t child = list->first; child; child = ui->nodes[child].next)
         if (ui->nodes[child].kind == NUI_TEXT)
             row_card(ui, &ui->nodes[child], page, bounds.width, preview);
+    if (is(page, "profil")) place_profile_footer(ui, list, bounds);
 }
 
 nui_status topluyo_press(nui_document *document, const char *name)

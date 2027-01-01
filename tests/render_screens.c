@@ -230,7 +230,14 @@ int main(int argc, char **argv)
     click(doc, "Profil");
     topluyo_style_page(doc, "profil", true);
     find(doc, "Topluluk Lideri");
+    nui_rect appearance, profile_nav;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Görünüm ve Temalar"), &appearance) == NUI_OK);
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Profil"), &profile_nav) == NUI_OK);
+    CHECK(appearance.y + appearance.height < profile_nav.y);
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-04-profil", &clock_ms);
+    click(doc, "Görünüm ve Temalar");
+    find(doc, "Sakin Karbon · Ücretsiz · Aktif Tema");
+    puts("PASS_PROFILE_APPEARANCE_CONTROL_ABOVE_NAVIGATION");
 
     click(doc, "Keşfet");
     topluyo_style_page(doc, "keşfet", true);
