@@ -482,7 +482,7 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
         const nui_handle mark = panel(ui, row, (nui_rect){15, 12, 52, 52}, ICON_BG, BORDER, 12);
         label(ui, mark, (nui_rect){0, 0, 52, 52}, "N", 35, TEXT, true, true);
         local_image(ui, mark, "nopen", false);
-        const nui_handle cover = panel(ui, row, (nui_rect){width - 158, 1, 157, 65}, 0x201526ff, 0, 10);
+        const nui_handle cover = panel(ui, row, (nui_rect){width * .73f, 1, width * .27f - 1, 65}, 0x201526ff, 0, 10);
         local_image(ui, cover, "server-cover", false);
         panel(ui, row, (nui_rect){81, 13, 1, 51}, BORDER, 0, 0);
         label(ui, row, (nui_rect){97, 14, width - 119, 27}, title, 18, TEXT, true, false);
