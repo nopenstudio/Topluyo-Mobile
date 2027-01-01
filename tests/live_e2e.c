@@ -149,7 +149,7 @@ int main(int argc, char **argv)
         }) == NUI_OK);
         credential_field = "Parola";
         login_button = "Giriş Yap";
-    } else click(doc, "Cihazlarım");
+    } else click(doc, "Oturum Anahtarı");
     nui_handle token_field = find_exact(doc, credential_field);
     click(doc, credential_field);
     const char *credential = password ? pass : secret;

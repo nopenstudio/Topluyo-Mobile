@@ -4,73 +4,7 @@ static nui_rect design_box(float x, float y, float w, float h, float sx, float s
     return (nui_rect){x * sx, y * sy, w * sx, h * sy};
 }
 
-static void login_layout(nui_context *ui)
-{
-    const uint32_t view = labeled(ui, "Giriş Ekranı");
-    if (!view || (ui->nodes[view].modern.flags & NUI_HIDDEN)) return;
-    const float sx = ui->width / 1080.f;
-    const float sy = fminf(sx, ui->height / 1920.f);
-    if (sx <= 0 || sy <= 0) return;
-    const nui_handle form = ui->nodes[view].id;
-    const nui_rect full = {0, 0, ui->width, ui->height};
-    nui_place(ui, form, &full);
-    color(ui, form, CANVAS, 0, 0);
-    place_named(ui, "Giriş Seçenekleri", design_box(46, 667, 988, 106, sx, sy));
-    const uint32_t email_tab = place_named(ui, "Hesap Sekmesi", design_box(0, 0, 494, 106, sx, sy));
-    const uint32_t key_tab = place_named(ui, "Cihaz Sekmesi", design_box(494, 0, 494, 106, sx, sy));
-    if (email_tab) nui_set_text(ui, ui->nodes[email_tab].id, "E-posta & Parola", sizeof("E-posta & Parola") - 1);
-    if (key_tab) nui_set_text(ui, ui->nodes[key_tab].id, "Oturum Anahtarı", sizeof("Oturum Anahtarı") - 1);
-    place_named(ui, "Hesap Girişi", full);
-    place_named(ui, "Cihaz Girişi", full);
-    const uint32_t account = labeled(ui, "Hesap Girişi"), device = labeled(ui, "Cihaz Girişi");
-    const bool password = account && !(ui->nodes[account].modern.flags & NUI_HIDDEN);
-    if (account) color(ui, ui->nodes[account].id, 0, 0, 0);
-    if (device) color(ui, ui->nodes[device].id, 0, 0, 0);
-    const uint32_t email = place_named(ui, "E Posta Adresi", design_box(46, 863, 988, 113, sx, sy));
-    if (email) nui_set_placeholder(ui, ui->nodes[email].id, "ornek@eposta.com", sizeof("ornek@eposta.com") - 1);
-    place_named(ui, "Hesap Parolası", design_box(46, 1060, 988, 113, sx, sy));
-    place_named(ui, "Hesapla Bağlan", design_box(46, 1280, 988, 121, sx, sy));
-    place_named(ui, "Giriş Başlığı", design_box(46, 813, 988, 40, sx, sy));
-    place_named(ui, "Oturum Anahtarı", design_box(46, 863, 988, 113, sx, sy));
-    place_named(ui, "Panodan Al", design_box(46, 1014, 340, 96, sx, sy));
-    place_named(ui, "Bağlanma", design_box(46, 1173, 988, 121, sx, sy));
-    const uint32_t demo = place_named(ui, "Önizleme", design_box(103, 1655, 874, 82, sx, sy));
-    if (demo) {
-        color(ui, ui->nodes[demo].id, 0, 0, 0);
-        foreground(ui, ui->nodes[demo].id, ACCENT);
-    }
-    tab(ui, "Hesap Sekmesi", password);
-    tab(ui, "Cihaz Sekmesi", !password);
-
-    uint32_t existing = labeled(ui, "Giriş Referans Çizimi");
-    if (existing) nui_node_destroy(ui, ui->nodes[existing].id);
-    const nui_handle art = panel(ui, form, full, 0, 0, 0);
-    if (!art) return;
-    nui_set_access_label(ui, art, "Giriş Referans Çizimi", sizeof("Giriş Referans Çizimi") - 1);
-    const nui_handle mark = panel(ui, art, design_box(443, 224, 193, 193, sx, sy), STRONG, 0, 25 * sx);
-    icon(ui, mark, design_box(36, 37, 121, 116, sx, sy), NUI_PATH_ICON_SMILE);
-    local_image(ui, mark, "logo", false);
-    label(ui, art, design_box(190, 434, 700, 104, sx, sy), "Topluyo", 78 * sx, TEXT, true, true);
-    label(ui, art, design_box(82, 552, 916, 63, sx, sy), "Topluluklarına yeniden bağlan.", 31 * sx, MUTED, false, true);
-    if (password) {
-        label(ui, art, design_box(49, 804, 400, 48, sx, sy), "E-posta", 29 * sx, TEXT, true, false);
-        label(ui, art, design_box(49, 1001, 400, 48, sx, sy), "Parola", 29 * sx, TEXT, true, false);
-        const nui_handle reset = button(ui, art, design_box(757, 1192, 280, 68, sx, sy),
-                                       "Parolamı Unuttum", "Menü:parola yardımı", NUI_GHOST);
-        color(ui, reset, 0, 0, 0);
-        foreground(ui, reset, ACCENT);
-        const nui_handle google = button(ui, art, design_box(46, 1433, 988, 116, sx, sy),
-                                         "Google ile Giriş Yap", "Menü:google girişi", NUI_SECONDARY);
-        color(ui, google, 0x171b26ff, BORDER, 10);
-        label(ui, art, design_box(255, 1449, 72, 81, sx, sy), "G", 42 * sx, 0x4285f4ff, true, true);
-        icon_button(ui, art, design_box(937, 1079, 76, 75, sx, sy), "Parola Görünürlüğü", NUI_PATH_ICON_EYE);
-    }
-    panel(ui, art, design_box(75, 1627, 389, 2, sx, sy), BORDER, 0, 0);
-    panel(ui, art, design_box(615, 1627, 391, 2, sx, sy), BORDER, 0, 0);
-    label(ui, art, design_box(476, 1599, 128, 51, sx, sy), "veya", 28 * sx, MUTED, false, true);
-    label(ui, art, design_box(54, 1824, 972, 63, sx, sy),
-          "Devam ederek Topluyo kullanım koşullarını kabul edersin.", 22 * sx, MUTED, false, true);
-}
+#include "topluyo_login_layout.inc"
 
 static bool primary_reference(const nui_context *ui, const char *page)
 {

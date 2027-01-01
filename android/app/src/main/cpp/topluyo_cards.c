@@ -1134,6 +1134,13 @@ static enum topluyo_card_action card_action(nui_document *document, uint32_t slo
     if (is(event->label, "Arama Alanına Git")) {
         const uint32_t field = labeled(ui, "Sunucu Arama");
         if (field) nui_focus_control(ui, ui->nodes[field].id);
+    } else if (is(event->label, "Hesapla Bağlan")) {
+        const uint32_t field = labeled(ui, "Hesap Parolası");
+        if (field) {
+            nui_appearance style = ui->nodes[field].modern;
+            style.flags |= NUI_MASK_TEXT;
+            nui_set_appearance(ui, ui->nodes[field].id, &style);
+        }
     } else if (is(event->label, "Parola Görünürlüğü")) {
         const uint32_t field = labeled(ui, "Hesap Parolası");
         if (field) {
@@ -1192,7 +1199,8 @@ nui_status topluyo_input(nui_document *document, const nui_input *input,
     if (input->action == NUI_POINTER_UP && captured && captured == ui->hover &&
         ui->nodes[captured].id == original_capture) {
         *action = card_action(document, captured, value);
-        if (is(ui->nodes[ui->nodes[captured].parent].label, "Alt Menü") && ui->focus == captured)
+        if ((is(ui->nodes[ui->nodes[captured].parent].label, "Alt Menü") ||
+             is(ui->nodes[ui->nodes[captured].parent].label, "Giriş Seçenekleri")) && ui->focus == captured)
             nui_focus(ui, 0);
     } else if (activate && focus && ui->nodes[focus].id == original_focus) {
         *action = card_action(document, focus, value);
