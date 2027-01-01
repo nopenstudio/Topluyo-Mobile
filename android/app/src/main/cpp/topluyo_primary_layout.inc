@@ -79,6 +79,35 @@ static bool primary_reference(const nui_context *ui, const char *page)
             is(page, "keşfet") || is(page, "sohbet") || is(page, "profil"));
 }
 
+static void reference_search(nui_context *ui, const char *page)
+{
+    const uint32_t old = labeled(ui, "Arama Çerçevesi"), field = labeled(ui, "Sunucu Arama");
+    const bool visible = primary_reference(ui, page) &&
+        (is(page, "sunucular") || is(page, "dm") || is(page, "keşfet"));
+    if (!field) return;
+    if (old) nui_set_visible(ui, ui->nodes[old].id, visible);
+    if (!visible) {
+        color(ui, ui->nodes[field].id, CARD, BORDER, 10);
+        return;
+    }
+    const float sx = ui->width / 1080.f, sy = ui->height / 1920.f;
+    const float y = is(page, "keşfet") ? 572.f : 327.f;
+    const nui_rect bounds = design_box(38, y, 1004, 96, sx, sy);
+    nui_handle frame = old ? ui->nodes[old].id : panel(ui, ui->nodes[ui->root].id, bounds, CARD, BORDER, 11);
+    if (!frame) return;
+    if (!old) {
+        nui_set_access_label(ui, frame, "Arama Çerçevesi", sizeof("Arama Çerçevesi") - 1);
+        icon_button(ui, frame, (nui_rect){4, 0, 34, bounds.height}, "Arama Alanına Git", NUI_PATH_ICON_SEARCH);
+    }
+    nui_place(ui, frame, &bounds);
+    const uint32_t icon_slot = labeled(ui, "Arama Alanına Git");
+    if (icon_slot)
+        nui_place(ui, ui->nodes[icon_slot].id, &((nui_rect){7 * sx, 16 * sy, 68 * sx, 64 * sy}));
+    color(ui, ui->nodes[field].id, 0, 0, 0);
+    nui_place(ui, ui->nodes[field].id, &((nui_rect){bounds.x + 71 * sx, bounds.y, bounds.width - 71 * sx, bounds.height}));
+    nui_layer(ui, ui->nodes[field].id, 1, 0);
+}
+
 static void controls_reference(nui_context *ui, const char *page)
 {
     if (!primary_reference(ui, page)) return;
@@ -95,10 +124,6 @@ static void controls_reference(nui_context *ui, const char *page)
         place_named(ui, dm ? "Arkadaşlar Sekmesi" : "Sunucum Sekmesi", design_box(502, 0, 502, height, sx, sy));
     }
     if (is(page, "keşfet")) place_named(ui, "Keşif Afişi", design_box(37, 171, 1005, 377, sx, sy));
-    if (is(page, "sunucular") || is(page, "dm") || is(page, "keşfet")) {
-        const float y = is(page, "keşfet") ? 572.f : 327.f;
-        place_named(ui, "Sunucu Arama", design_box(38, y, 1004, 96, sx, sy));
-    }
     if (is(page, "profil")) {
         place_named(ui, "Profil Kimliği", design_box(37, 177, 1005, 453, sx, sy));
         place_named(ui, "Profil Eylemleri", design_box(369, 496, 638, 93, sx, sy));

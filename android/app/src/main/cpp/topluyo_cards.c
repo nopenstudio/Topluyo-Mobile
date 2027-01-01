@@ -595,8 +595,17 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
     } else if (voice) {
         color(ui, row, CARD, BORDER, 18);
         panel(ui, row, (nui_rect){16, 19, 9, 9}, ONLINE, 0, 4.5f);
-        button(ui, row, (nui_rect){30, 7, width - 114, 32}, "Sesli Sohbet · 4 kişi",
+        const bool wide = width >= 360;
+        button(ui, row, (nui_rect){30, 7, width - (wide ? 230 : 114), 32}, "Sesli Sohbet · 4 kişi",
                "Sesli Oda Ayrıntısı", NUI_GHOST);
+        if (wide) {
+            const char *const faces[] = {"seyit", "mert", "zeynep", "deniz"};
+            panel(ui, row, (nui_rect){width - 223, 10, 1, 33}, BORDER, 0, 0);
+            for (unsigned i = 0; i < sizeof(faces) / sizeof(faces[0]); ++i) {
+                const nui_handle face = panel(ui, row, (nui_rect){width - 207 + i * 26, 10, 29, 29}, CARD, BORDER, 15);
+                local_image(ui, face, faces[i], true);
+            }
+        }
         button(ui, row, (nui_rect){width - 75, 8, 63, 31}, "Katıl", "Sesli Odaya Katıl", NUI_PRIMARY);
     } else if (chat) {
         chat_message(ui, row, width, title, body, preview);
@@ -898,6 +907,7 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
     nui_context *ui = nui_document_ui(document);
     if (!ui || !page || !*page) return;
     controls_reference(ui, page);
+    reference_search(ui, page);
     brand(ui, page, preview);
     if (is(page, "giriş")) login_layout(ui);
     tab(ui, "Sunucularım Sekmesi", is(page, "sunucular"));
@@ -1121,7 +1131,10 @@ static enum topluyo_card_action card_action(nui_document *document, uint32_t slo
         snprintf(value, NUI_ACCESS_LABEL_LIMIT + 1, "%.*s", (int)NUI_ACCESS_LABEL_LIMIT, title);
         return entries[ix].action;
     }
-    if (is(event->label, "Parola Görünürlüğü")) {
+    if (is(event->label, "Arama Alanına Git")) {
+        const uint32_t field = labeled(ui, "Sunucu Arama");
+        if (field) nui_focus_control(ui, ui->nodes[field].id);
+    } else if (is(event->label, "Parola Görünürlüğü")) {
         const uint32_t field = labeled(ui, "Hesap Parolası");
         if (field) {
             nui_appearance style = ui->nodes[field].modern;

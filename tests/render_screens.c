@@ -296,6 +296,9 @@ int main(int argc, char **argv)
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
     CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_JOIN && *value);
     puts("PASS DISCOVER_JOIN_CARD_ACTION");
+    tap_at(doc, discover_search.x - 12, discover_search.y + discover_search.height * .5f);
+    CHECK(nui_focused(nui_document_ui(doc)) == find(doc, "Topluluk keşfet..."));
+    puts("PASS DISCOVER_SEARCH_ICON_FOCUSES_INPUT");
     search_enter(doc, "Topluluk keşfet...", "GÜVENLİK");
     CHECK(lookup(doc, "Siber Güvenlik") && !lookup(doc, "Elraenn"));
     search_enter(doc, "Topluluk keşfet...", "eşleşmeyen sorgu");
