@@ -137,7 +137,7 @@ internal class AvatarLayer(context: Context) : View(context), AutoCloseable {
     companion object {
         private const val MAX_ENCODED_BYTES = 512 * 1024
         private val LOCAL_COVERS = setOf("ref:discover-cover", "ref:server-cover")
-        private val LOCAL_IMAGES = setOf("deniz", "kerem", "logo", "mert", "selin", "seyit", "zeynep", "nopen", "game", "shield", "code")
+        private val LOCAL_IMAGES = setOf("deniz", "kerem", "logo", "login-logo", "mert", "selin", "seyit", "zeynep", "nopen", "game", "shield", "code")
             .map { "ref:$it" }.toSet() + LOCAL_COVERS
         private val IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/webp")
 

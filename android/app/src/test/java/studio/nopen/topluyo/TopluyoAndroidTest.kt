@@ -6,24 +6,41 @@ import android.provider.Settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.nopen.topluyo.runtime.AndroidScriptHost
 import studio.nopen.topluyo.runtime.NotificationDeduplicator
 import studio.nopen.topluyo.runtime.SecretRedactor
 import studio.nopen.topluyo.runtime.ThemeStorage
 import studio.nopen.topluyo.runtime.TopluyoLiveService
+import studio.nopen.topluyo.ui.TopluyoMenus
 import java.io.File
 import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TopluyoAndroidTest {
+
+    @Test
+    fun retiredAuthenticationActionsDoNotStartExternalActivities() {
+        val context = RuntimeEnvironment.getApplication()
+        val events = mutableListOf<Pair<String, String>>()
+        val host = AndroidScriptHost(context, "login-route-test", false) { key, value -> events.add(key to value) }
+        val menus = TopluyoMenus(context) { error("Unexpected navigation") }
+        for (action in listOf("google girişi", "parola yardımı")) {
+            assertFalse(host.cardAction(6, action.toByteArray()))
+            menus.show(action)
+        }
+        assertTrue(events.isEmpty())
+        assertNull(shadowOf(context).nextStartedActivity)
+    }
 
     @Test
     fun secretRedactorMasksClientKeyEverywhere() {

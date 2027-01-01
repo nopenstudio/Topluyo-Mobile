@@ -48,14 +48,13 @@ Fiil oluştur parolayla bağlan: {
 // @arayüz
     Kart oluştur Giriş Ekranı: {
         372 >> yükselt.
-        16 >> iç boşluk.
         12 >> boşluk.
         Satır oluştur Giriş Seçenekleri: {
             40 >> yükselt.
             6 >> boşluk.
             Düğme oluştur Hesap Sekmesi: {
-                "E-posta + Parola" >> metin.
-                Birincil >> rol.
+                "E-posta & Parola" >> metin.
+                Hayalet >> rol.
                 Fiil oluştur tıkla: {
                     "Oturum Anahtarı" >> alanı temizle.
                     "Cihaz Girişi" >> alanı kapat.
@@ -63,8 +62,8 @@ Fiil oluştur parolayla bağlan: {
                 }
             }
             Düğme oluştur Cihaz Sekmesi: {
-                "Cihazlarım" >> metin.
-                İkincil >> rol.
+                "Oturum Anahtarı" >> metin.
+                Hayalet >> rol.
                 Fiil oluştur tıkla: {
                     "Hesap Parolası" >> alanı temizle.
                     "Hesap Girişi" >> alanı kapat.

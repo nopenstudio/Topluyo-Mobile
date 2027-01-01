@@ -205,6 +205,41 @@ static void navigate_reference(nui_document *doc, topluyo_host_state *host, cons
     topluyo_style_page(doc, page, true);
 }
 
+typedef struct {
+    nui_context *ui;
+    const char *label;
+    nui_paint_item_v3 paint;
+} named_paint;
+
+static void match_label(void *data, const nui_paint_item_v3 *paint)
+{
+    named_paint *query = data;
+    char label[NUI_ACCESS_LABEL_LIMIT + 1];
+    uint32_t length;
+    if (nui_get_access_label(query->ui, paint->handle, label, sizeof(label), &length) == NUI_OK &&
+        !strcmp(label, query->label)) query->paint = *paint;
+}
+
+static named_paint read_control(nui_document *doc, const char *label)
+{
+    named_paint query = {.ui = nui_document_ui(doc), .label = label};
+    CHECK(nui_visit_v3(query.ui, match_label, &query) == NUI_OK);
+    CHECK(query.paint.handle != 0);
+    return query;
+}
+
+static void check_login_tabs(nui_document *doc, bool email_active)
+{
+    const named_paint selected = read_control(doc, email_active ? "Hesap Sekmesi" : "Cihaz Sekmesi");
+    const named_paint other = read_control(doc, email_active ? "Cihaz Sekmesi" : "Hesap Sekmesi");
+    CHECK(selected.paint.explicit_style.background == 0xc026d3ff);
+    CHECK(other.paint.explicit_style.background == 0);
+    CHECK(selected.paint.explicit_style.border_width == 0 && other.paint.explicit_style.border_width == 0);
+    CHECK(!selected.paint.base.item.focused && !other.paint.base.item.focused);
+    CHECK(read_control(doc, "Giriş Ekranı").paint.explicit_style.radius == 16);
+    CHECK(!lookup(doc, "Google ile Giriş Yap") && !lookup(doc, "Parolamı Unuttum"));
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc > 4 && argc <= 68);
@@ -241,7 +276,32 @@ int main(int argc, char **argv)
     uint64_t clock_ms = 1000;
     topluyo_style_page(doc, "giriş", true);
     find(doc, "Önizleme Modu");
+    check_login_tabs(doc, true);
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-07-giris", &clock_ms);
+    const named_paint eye = read_control(doc, "Parola Görünürlüğü");
+    const nui_rect glyph_box = read_control(doc, "Parola Gözü").paint.base.item.bounds;
+    CHECK(glyph_box.width == glyph_box.height && glyph_box.width < eye.paint.base.item.bounds.width);
+    const nui_rect eye_box = eye.paint.base.item.bounds;
+    tap_at(doc, eye_box.x + eye_box.width * .5f, eye_box.y + eye_box.height * .5f);
+    CHECK(!(read_control(doc, "Hesap Parolası").paint.appearance.flags & NUI_MASK_TEXT));
+    click(doc, "Oturum Anahtarı");
+    topluyo_style_page(doc, "giriş", true);
+    check_login_tabs(doc, false);
+    find(doc, "Google ile kayıtlıysan web Ayarlar");
+    find(doc, "→ Cihazlarım anahtarını yapıştır.");
+    const named_paint key_input = read_control(doc, "Oturum Anahtarı");
+    const named_paint paste = read_control(doc, "Panodan Al");
+    CHECK(key_input.paint.appearance.flags & NUI_MASK_TEXT);
+    CHECK(paste.paint.base.item.bounds.y == key_input.paint.base.item.bounds.y);
+    CHECK(paste.paint.base.item.bounds.x > key_input.paint.base.item.bounds.x);
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-07-oturum-anahtari", &clock_ms);
+    click(doc, "Yapıştır");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "pano isteği"), "1"));
+    click(doc, "E-posta & Parola");
+    topluyo_style_page(doc, "giriş", true);
+    check_login_tabs(doc, true);
+    CHECK(read_control(doc, "Hesap Parolası").paint.appearance.flags & NUI_MASK_TEXT);
+    puts("PASS LOGIN_TABS_EXCLUSIVE_WITH_INLINE_PASTE_AND_NO_EXTERNAL_AUTH_CONTROLS");
     click(doc, "Önizleme Modu");
     topluyo_style_page(doc, "sunucular", true);
     find(doc, "Nopen Community");
@@ -405,6 +465,6 @@ int main(int argc, char **argv)
     canvas_close(&canvas);
     nui_document_close(doc);
     topluyo_host_destroy(&host);
-    puts("PASS LAVAPIPE_15_STATES_1080x1920_AND_0FPS");
+    puts("PASS LAVAPIPE_16_STATES_1080x1920_AND_0FPS");
     return 0;
 }
