@@ -883,8 +883,8 @@ static bool matches_filter(nui_context *ui, const nui_node *card, const char *fi
     const char *title = card->label;
     if (is(filter, "Bahsetmeler (@)")) return is(title, "Bildirim Bahsetme");
     if (is(filter, "Davetler")) return is(title, "Bildirim Davet");
-    if (is(filter, "Çevrimiçi")) return matches_text(ui, card, "çevrimiçi") && !is(title, "Arkadaş İsteği");
-    if (is(filter, "İstekler")) return is(title, "Arkadaş İsteği");
+    if (!strncmp(filter, "Çevrimiçi", sizeof("Çevrimiçi") - 1)) return matches_text(ui, card, "çevrimiçi") && !is(title, "Arkadaş İsteği");
+    if (!strncmp(filter, "İstekler", sizeof("İstekler") - 1)) return is(title, "Arkadaş İsteği");
     if (is(filter, "Okunmamış")) return card->style.border == ACCENT;
     if (is(filter, "Sabitlenen")) {
         for (uint32_t child = card->first; child; child = ui->nodes[child].next)
@@ -985,7 +985,14 @@ static enum topluyo_card_action card_action(nui_document *document, uint32_t slo
         snprintf(value, NUI_ACCESS_LABEL_LIMIT + 1, "%.*s", (int)NUI_ACCESS_LABEL_LIMIT, title);
         return entries[ix].action;
     }
-    if (is(event->label, "Sesli Oda Ayrıntısı")) {
+    if (is(event->label, "Önizleme Görünürlüğü")) {
+        const uint32_t marker = labeled(ui, "Görünürlük İşareti");
+        if (marker) {
+            nui_rect dot = ui->nodes[marker].position;
+            dot.y = event->position.y + 11;
+            nui_place(ui, ui->nodes[marker].id, &dot);
+        }
+    } else if (is(event->label, "Sesli Oda Ayrıntısı")) {
         const uint32_t join = labeled(ui, "Sesli Odaya Katıl");
         if (join) {
             const bool expanded = (ui->nodes[join].modern.flags & NUI_HIDDEN) != 0;

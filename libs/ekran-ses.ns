@@ -7,7 +7,7 @@ Fiil oluştur sesli odayı göster: {
     Canlı = 0 ise {
         "Ekran İçeriği", "Ses Başlığı · Nopen Community · 4 kişi" >> satır ekle.
         "Ekran İçeriği", "Ses Katılımcıları · " + ("önizleme mikrofon" >> özel oku) >> satır ekle.
-        "Ekran İçeriği", "Ses Bağlantısı · Önizleme · 24 ms" >> satır ekle.
+        "Ekran İçeriği", "Ses Bağlantısı · Ses Bağlantısı Kararlı · 24 ms" >> satır ekle.
     }
     Canlı = 1 ise {
         "Ekran İçeriği", "Ses Başlığı · " + ("aktif sunucu adı" >> özel oku) >> satır ekle.

@@ -242,10 +242,17 @@ static void voice_controls(nui_context *ui, nui_handle row, float width, char *b
         const float mid = (i + .5f) * cell;
         const nui_handle control = reference_button(ui, row, (nui_rect){mid - 25, 7, 50, 50}, "",
                                           actions[i], i == 3 ? NUI_DANGER : NUI_SECONDARY);
-        nui_set_icon_v1(ui, control, icons[i]);
+        if (i) nui_set_icon_v1(ui, control, icons[i]);
         const uint32_t fill = i == 3 ? 0xef4444ff : i < 2 && !is(values[i], "0") ? TEXT : 0x242a36ff;
         color(ui, control, fill, BORDER, 25);
-        foreground(ui, control, fill == TEXT ? CANVAS : TEXT);
+        const uint32_t ink = fill == TEXT ? CANVAS : TEXT;
+        foreground(ui, control, ink);
+        if (!i) {
+            panel(ui, row, (nui_rect){mid - 3.5f, 20, 7, 14}, ink, 0, 3.5f);
+            panel(ui, row, (nui_rect){mid - 6.5f, 29, 13, 9}, ink, 0, 4.5f);
+            panel(ui, row, (nui_rect){mid - 4.5f, 28, 9, 8}, fill, 0, 3.5f);
+            panel(ui, row, (nui_rect){mid - 1, 37, 2, 5}, ink, 0, 1);
+        }
         label(ui, row, (nui_rect){i * cell + 2, 57, cell - 4, 19}, titles[i], 11,
               i == 3 ? 0xf55055ff : MUTED, false, true);
     }
@@ -491,6 +498,8 @@ static void reference_forms(nui_context *ui, const char *page, nui_rect *bounds,
             }
             if (creating && !preview) place_named(ui, "Sunucu Açıklaması", (nui_rect){18, 155, w - 12, 34});
             place_named(ui, "İşlemi Onayla", (nui_rect){18, height - 47, w - 12, 40});
+            const uint32_t marker = labeled(ui, "Görünürlük İşareti");
+            const bool invite_only = marker && ui->nodes[marker].position.y > 247;
             const uint32_t previous = labeled(ui, "Yapım Formu Denetimleri");
             if (previous) nui_node_destroy(ui, ui->nodes[previous].id);
             const nui_handle art = panel(ui, ui->nodes[form].id, (nui_rect){0, 0, w + 2*x, height}, 0, 0, 0);
@@ -506,8 +515,20 @@ static void reference_forms(nui_context *ui, const char *page, nui_rect *bounds,
                     label(ui, art, (nui_rect){116, 76, w - 122, 24}, "Sunucu Adı", 13, TEXT, true, false);
                     if (height >= 305) {
                         label(ui, art, (nui_rect){20, 185, w - 18, 21}, "Görünürlük", 14, TEXT, true, false);
-                        reference_button(ui, art, (nui_rect){18, 209, w - 12, 34}, "Herkese Açık", "Menü:herkese açık", NUI_SECONDARY);
-                        reference_button(ui, art, (nui_rect){18, 252, w - 12, 34}, "Sadece Davetle", "Menü:sadece davetle", NUI_SECONDARY);
+                        const char *const names[] = {"Herkese Açık", "Sadece Davetle"};
+                        const char *const actions[] = {"Menü:herkese açık", "Menü:sadece davetle"};
+                        for (unsigned i = 0; i < 2; ++i) {
+                            const float row_y = 209 + i * 43;
+                            panel(ui, art, (nui_rect){18, row_y, w - 12, 34}, 0x11141cff, BORDER, 9);
+                            icon(ui, art, (nui_rect){29, row_y + 8, 17, 17}, i ? NUI_PATH_ICON_LOCK : NUI_PATH_ICON_GLOBE);
+                            label(ui, art, (nui_rect){54, row_y + 1, w - 102, 32}, names[i], 13, TEXT, !i, false);
+                            panel(ui, art, (nui_rect){w - 28, row_y + 11, 12, 12}, 0, MUTED, 6);
+                            reference_button(ui, art, (nui_rect){18, row_y, w - 12, 34}, "",
+                                             preview ? "Önizleme Görünürlüğü" : actions[i], NUI_GHOST);
+                        }
+                        const nui_handle dot = panel(ui, art, (nui_rect){w - 28, invite_only ? 263.f : 220.f, 12, 12},
+                                                     ACCENT, 0, 6);
+                        nui_set_access_label(ui, dot, "Görünürlük İşareti", sizeof("Görünürlük İşareti") - 1);
                     }
                 }
             }

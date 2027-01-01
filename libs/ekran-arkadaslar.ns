@@ -6,11 +6,14 @@ Fiil oluştur arkadaşları göster: {
     "Yapım Formu" >> alanı aç.
     "Sunucu Açıklaması" >> alanı kapat.
     "oluşturma eylemi", "arkadaş" >> özel yaz.
-    "Ekran İçeriği", "Arkadaş Süzgeci" >> satır ekle.
     (canlı mod mu) = 1 ise {
+        "Ekran İçeriği", "Arkadaş Süzgeci" >> satır ekle.
         "Ekran İçeriği", "arkadaşlar" >> canlı satırları yükle.
     }
     (canlı mod mu) = 0 ise {
+        Bekleyen: "1".
+        ("önizleme arkadaş isteği" >> özel oku) = "0" ise { Bekleyen: "0". }
+        "Ekran İçeriği", "Arkadaş Süzgeci · 3|" + Bekleyen >> satır ekle.
         (("önizleme arkadaş isteği" >> özel oku) = "0") değil ise {
             "Ekran İçeriği", "Bekleyen İstekler (1)" >> satır ekle.
             "Ekran İçeriği", "Arkadaş İsteği · Emre|@emre_dev" >> satır ekle.
