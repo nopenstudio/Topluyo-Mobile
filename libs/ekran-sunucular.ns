@@ -12,20 +12,9 @@ Fiil oluştur sunucuları göster: {
     Canlı = 0 ise {
         "Ekran İçeriği", "Nopen Community · 42 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Destek · 18 çevrimiçi" >> satır ekle.
-        "Ekran İçeriği", "Oyun Kulübü · 310 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Elraenn · 310 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Siber Güvenlik · 27 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Turkish Developers · 64 çevrimiçi" >> satır ekle.
-    }
-}
-
-Fiil oluştur kanalları göster: {
-    Ad: "aktif sunucu adı" >> özel oku.
-    (Ad = "") değil ise { "Ekran İçeriği", Ad >> satır ekle. }
-    (canlı mod mu) = 1 ise { "Ekran İçeriği", "kanallar" >> canlı satırları yükle. }
-    (canlı mod mu) = 0 ise {
-        "Ekran İçeriği", "# duyurular" >> satır ekle.
-        "Ekran İçeriği", "# genel" >> satır ekle.
-        "Ekran İçeriği", "# geliştirme" >> satır ekle.
     }
 }
 

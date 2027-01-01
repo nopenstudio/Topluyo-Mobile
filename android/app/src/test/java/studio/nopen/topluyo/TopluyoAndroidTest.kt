@@ -117,9 +117,15 @@ class TopluyoAndroidTest {
         assertTrue(host.cardAction(6, "sohbet arama".toByteArray()))
         assertEquals("1", host.read("sohbet arama"))
         assertTrue(host.cardAction(6, "sohbet arama".toByteArray()))
-        assertEquals("", host.read("sohbet arama"))
-        assertFalse(host.cardAction(6, "ayarlar".toByteArray()))
-        assertEquals(listOf("uygulama menüsü" to "ayarlar"), events)
+        assertEquals("0", host.read("sohbet arama"))
+        assertTrue(host.cardAction(6, "ayarlar".toByteArray()))
+        assertEquals("temalar", host.read("ekran isteği"))
+        assertTrue(host.cardAction(6, "bildirimler".toByteArray()))
+        assertEquals("bildirimler", host.read("ekran isteği"))
+        assertTrue(host.cardAction(3, "Sesli Sohbet".toByteArray()))
+        assertEquals("sesli", host.read("ekran isteği"))
+        assertFalse(host.cardAction(6, "silme isteği".toByteArray()))
+        assertEquals(listOf("uygulama menüsü" to "önizleme silme"), events)
         assertEquals("", AndroidScriptHost(context, "route-test", false).read("aktif ekran"))
     }
 

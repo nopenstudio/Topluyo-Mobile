@@ -11,24 +11,30 @@
     "android:bildirim",
     "os:ag"
   ],
-  "version": "3.0.0",
+  "version": "3.1.0",
   "assetsDir": "assets",
   "dependencies": [
     "build/arayüz.nbl",
     "build/bildirim.nbl",
-    "build/tema-motoru.nbl",
-    "build/topluyo-ileti.nbl",
-    "build/topluyo-istemci.nbl",
-    "build/topluyo-canlı.nbl",
+    "build/ekran-arkadaslar.nbl",
+    "build/ekran-ayarlar.nbl",
+    "build/ekran-bildirimler.nbl",
     "build/ekran-dm.nbl",
     "build/ekran-giris.nbl",
+    "build/ekran-kanallar.nbl",
     "build/ekran-kesfet.nbl",
     "build/ekran-olustur.nbl",
     "build/ekran-profil.nbl",
+    "build/ekran-ses.nbl",
     "build/ekran-sohbet.nbl",
     "build/ekran-sunucular.nbl",
     "build/ekran-sunucum.nbl",
+    "build/ekran-yonetim.nbl",
     "build/kabuk-gezinme.nbl",
-    "build/kabuk-yonlendirici.nbl"
+    "build/kabuk-yonlendirici.nbl",
+    "build/tema-motoru.nbl",
+    "build/topluyo-canlı.nbl",
+    "build/topluyo-ileti.nbl",
+    "build/topluyo-istemci.nbl"
   ]
 }

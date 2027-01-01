@@ -4,7 +4,7 @@ Açık kaynak (`Apache-2.0`) **NopenScript v2 + NopenUI Vulkan** tabanlı bağı
 
 ## Öne Çıkanlar
 
-- **Sakin Karbon Tasarım Dili (6 Ekran):** `#0B0D12` zemin, `#141720` kartlar, `1px #232836` kenarlık, yalnızca aktif odak / ana eylemler / okunmamış rozetlerde `#D946EF` macenta ve `#22C55E` çevrimiçi göstergesi; minimalist gülen yüz vektör logosu + beyaz `"Topluyo"` başlığı.
+- **Sakin Karbon Tasarımı:** 15 ekran için ayrı NopenScript modülleri. `#0B0D12` zemin, `#141720` kartlar, `#232836` kenarlık, aktif eylemlerde `#D946EF` macenta ve `#22C55E` çevrimiçi göstergesi. Topluyo logosu ve önizleme görselleri, sağlanan 01–07 tasarım paketinden gelir.
 - **Canlı `/!apis` + `/!direct` Vulkan Bağlantısı:**
   - `Önizleme Modu` (oturum anahtarsız sunum) ve `Canlı Mod` (`CLIENT_KEY` / Bearer token, Android Keystore AES-256-GCM özel deposunda saklanır, tüm loglarda `[GIZLI]` maskelenir).
   - Gerçek `POST /!apis` (`group/list`, `message/list/user`, `user/friends`, `user/info`, `group/popular`, `channel/list`, `badge/list`, `group/online`, `post/list`) ve sayısal `channel_id` (`int`) ile `/!api/post/add`.
@@ -16,6 +16,10 @@ Açık kaynak (`Apache-2.0`) **NopenScript v2 + NopenUI Vulkan** tabanlı bağı
 - **Bağımsız `Topluyo.apk` (`android/`):**
   - Gömülü `Topluyo.app` ve tüm `.nbl` kitaplıklarıyla haricî Runtime veya dosya seçici gerektirmeden doğrudan Vulkan yüzeyinde açılır.
   - Çift ABI (`arm64-v8a` + `x86_64`) **16 KiB ELF + ZIP** hizalama, Android 14+ `ForegroundService` (`remoteMessaging|dataSync`), `ConnectivityManager.NetworkCallback`, kısa süreli kapsamlı `PARTIAL_WAKE_LOCK`, `POST_NOTIFICATIONS` ve pil optimizasyonu muafiyet yönlendirmesi.
+
+## Görsel doğrulama
+
+`bash scripts/render-screens.sh` derlenmiş uygulamadan 15 adet 1080 × 1920 PNG ve boşta çizim ölçümlerini üretir. Lavapipe Vulkan ile arayüzü çizer. Python ve Pillow, Android’in kullandığı varlıkları aynı görünür alanlara ekler. Canlı hesap görselleri, önizleme yerine Topluyo’dan yüklenir.
 
 ## Lisans
 

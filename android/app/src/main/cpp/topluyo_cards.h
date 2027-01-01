@@ -1,6 +1,7 @@
 #ifndef TOPLUYO_CARDS_H
 #define TOPLUYO_CARDS_H
 
+#include <stddef.h>
 #include "nopenui/document.h"
 
 enum topluyo_card_action {
@@ -14,6 +15,7 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview);
 nui_status topluyo_press(nui_document *document, const char *label);
 nui_status topluyo_input(nui_document *, const nui_input *, enum topluyo_card_action *,
                          char value[NUI_ACCESS_LABEL_LIMIT + 1]);
+size_t topluyo_image_targets(nui_document *, char *, size_t);
 void topluyo_search_cards(nui_document *document);
 
 #endif

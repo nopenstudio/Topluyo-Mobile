@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -39,11 +40,12 @@ internal class AndroidScriptHost(
     // Routing, API snapshots and pending events belong to this VM. Only
     // credentials and explicit preferences cross process boundaries.
     private val state = mutableMapOf<String, String>()
-    private val persistent = setOf("oturum anahtarı", "etkin tema", "sessiz kanallar")
+    private val persistent = setOf("oturum anahtarı", "etkin tema", "sessiz kanallar",
+        "arka plan bildirimi", "boşta güç tasarrufu")
 
     fun visualPage(): String {
         val page = read("aktif ekran").ifBlank { "giriş" }
-        if (page !in setOf("giriş", "sunucular", "sunucum", "kanallar", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar")) {
+        if (page !in setOf("giriş", "sunucular", "sunucum", "kanallar", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar", "yönetim", "bildirimler", "sesli")) {
             return ""
         }
         return (if (read("canlı mod") == "1") "1" else "0") + page
@@ -78,8 +80,7 @@ internal class AndroidScriptHost(
         val live = read("canlı mod") == "1"
         if (action == 6) return menu(title)
         if (action == 3) {
-            uiEvent?.invoke("uygulama menüsü", "sesli sohbet")
-            return false
+            return openScreen("sesli")
         }
         if (!live) return previewCard(action, title)
 
@@ -115,7 +116,7 @@ internal class AndroidScriptHost(
                 store("ekran isteği", "sohbet")
             4 -> store("aktif sunucu", id.toString()) &&
                 store("aktif sunucu adı", display) && store("sunucu veri", "") &&
-                store("giriş aşaması", "kanallar") && store("ekran isteği", "kanallar")
+                store("giriş aşaması", "kanallar") && openScreen("kanallar")
             5 -> store("aktif kişi", id.toString()) && store("aktif kişi adı", display) &&
                 store("sohbet türü", "dm") && store("sohbet dönüşü", page) &&
                 store("kanal veri", "") && store("giriş aşaması", "kişi geçmişi") &&
@@ -133,35 +134,119 @@ internal class AndroidScriptHost(
             }
             2 -> title.startsWith("# ") && store("önizleme kanal", title.removePrefix("# ")) &&
                 store("sohbet türü", "kanal") && store("sohbet dönüşü", page) && store("ekran isteği", "sohbet")
-            4 -> store("aktif sunucu adı", title) && store("ekran isteği", "kanallar")
+            4 -> store("aktif sunucu adı", title) && openScreen("kanallar")
             5 -> store("aktif kişi adı", title) && store("sohbet türü", "dm") &&
                 store("sohbet dönüşü", page) && store("ekran isteği", "sohbet")
             else -> false
         }
     }
 
-    private fun menu(action: String): Boolean = when (action) {
-        "arkadaş" -> if (read("aktif ekran").isBlank()) {
-            uiEvent?.invoke("kart durumu", "Bu işlem için canlı oturum açın.")
-            false
-        } else store("oluşturma eylemi", "arkadaş") && store("ekran isteği", "oluştur")
-        "sohbet arama" -> {
-            val open = read("sohbet arama") == "1"
-            store("sohbet arama", if (open) "" else "1") && store("ekran isteği", "sohbet arama")
+    private fun openScreen(page: String): Boolean {
+        val current = read("aktif ekran").ifBlank { "giriş" }
+        if (current != page) store("ekran dönüşü:$page", current)
+        return store("ekran isteği", page)
+    }
+
+    private fun toggle(key: String, defaultOn: Boolean): Boolean {
+        val current = read(key)
+        val on = if (current.isEmpty()) defaultOn else current == "1"
+        return store(key, if (on) "0" else "1")
+    }
+
+    private fun ownerGroup(): JSONObject? {
+        val id = read("sahip sunucu").toLongOrNull() ?: return null
+        val owner = read("kullanıcı kimlik").toLongOrNull() ?: return null
+        return rows("başlangıç veri", 0).singleOrNull { it.optLong("id") == id && it.optLong("owner_id") == owner }
+    }
+
+    private fun ownedLink(): String {
+        val nick = ownerGroup()?.optString("nick").orEmpty()
+        return if (nick.isBlank()) "" else "https://topluyo.com/${Uri.encode(nick)}"
+    }
+
+    private fun pendingFriend(action: String): Boolean {
+        val id = action.substringAfter(':').toLongOrNull() ?: return false
+        val pending = rows("başlangıç veri", 2).any {
+            it.optLong("id") == id && it.optInt("accept") == 0 && it.optInt("direction") == -1
         }
-        "bildirimler", "ayarlar", "sesli sohbet" -> {
-            uiEvent?.invoke("uygulama menüsü", action)
-            false
+        if (!pending) return false
+        store("arkadaş istek kimliği", id.toString())
+        store("arkadaş kabul", if (action.startsWith("istek kabul:")) "1" else "0")
+        return store("ekran isteği", "arkadaş isteğini tamamla")
+    }
+
+    private fun menu(action: String): Boolean {
+        val page = read("aktif ekran").ifBlank { "giriş" }
+        val live = read("canlı mod") == "1"
+        if (action.startsWith("istek kabul:") || action.startsWith("istek ret:")) return pendingFriend(action)
+        if (action.startsWith("sesli oda:")) {
+            val id = action.substringAfter(':').toLongOrNull() ?: return false
+            val room = rows("sunucu veri", 0).singleOrNull { it.optLong("id") == id && it.optInt("type") == 2 }
+                ?: return false
+            store("aktif sesli oda", room.optString("title"))
+            return openScreen("sesli")
         }
-        "sunucu yönet", "davet paylaş" -> {
-            val id = read("sahip sunucu").toLongOrNull()
-            val nick = rows("başlangıç veri", 0).singleOrNull { id != null && it.optLong("id") == id }
-                ?.optString("nick").orEmpty()
-            val link = nick.takeIf { it.isNotBlank() }?.let { "https://topluyo.com/${Uri.encode(it)}" }.orEmpty()
-            uiEvent?.invoke(if (action == "sunucu yönet") "sunucu menüsü" else "davet paylaş", link)
-            false
+        return when (action) {
+            "arkadaş" -> openScreen("arkadaşlar")
+            "bildirimler" -> {
+                store("bildirim yüklendi", "")
+                openScreen("bildirimler")
+            }
+            "ayarlar" -> menuRoute("temalar")
+            "google girişi", "parola yardımı" -> platform("uygulama menüsü", action)
+            "sunucu yönet" -> (!live || ownerGroup() != null) && openScreen("yönetim")
+            "sunucu kaydet" -> store("ekran isteği", "sunucu kaydet")
+            "sunucu web" -> platform("sunucu web", ownedLink())
+            "davet paylaş" -> platform("davet paylaş", ownedLink())
+            "silme isteği" -> {
+                if (live && ownerGroup() != null) platform("sunucu silme onayı")
+                else platform("uygulama menüsü", "önizleme silme")
+            }
+            "kanallar" -> menuRoute("kanallar")
+            "kanal işlemleri" -> platform("uygulama menüsü", "kanal işlemleri")
+            "sunucu oluştur", "davetle katıl" -> {
+                store("oluşturma eylemi", if (action == "sunucu oluştur") "sunucu" else "davet")
+                openScreen("oluştur")
+            }
+            "oluştur kapat" -> store("oluşturma eylemi", "") && store("ekran isteği", "oluştur")
+            "sunucu ikon", "herkese açık", "sadece davetle" -> platform("uygulama menüsü", "oluşturma seçenekleri")
+            "sesli sohbet" -> store("aktif sesli oda", "") && openScreen("sesli")
+            "ses sohbet" -> {
+                val previous = read("ekran dönüşü:sesli")
+                if (previous == "sohbet") store("ekran isteği", previous)
+                else if (!live) {
+                    store("sohbet türü", "kanal")
+                    store("sohbet dönüşü", "kanallar")
+                    store("önizleme kanal", "geliştirme")
+                    store("ekran isteği", "sohbet")
+                } else platform("uygulama menüsü", "ses sohbet")
+            }
+            "mikrofon", "hoparlör" -> !live && toggle("önizleme $action", true) && store("ekran isteği", "sesli")
+            "sohbet arama" -> toggle("sohbet arama", false) && store("ekran isteği", "sohbet arama")
+            "bildirimleri oku" -> store("ekran isteği", action)
+            "örnek istek kabul", "örnek istek ret" -> {
+                store("önizleme arkadaş isteği", "0")
+                store("önizleme kabul", if (action == "örnek istek kabul") "1" else "0")
+                store("ekran isteği", page)
+            }
+            "bildirim değiştir", "tasarruf değiştir" -> {
+                val key = if (action == "bildirim değiştir") "arka plan bildirimi" else "boşta güç tasarrufu"
+                toggle(key, true) && store("ekran isteği", "temalar")
+            }
+            "pil muafiyeti" -> platform("uygulama menüsü", "pil muafiyeti")
+            "sakin karbon" -> store("etkin tema", "sakin-karbon") && store("ekran isteği", "temalar")
+            "turbo tema" -> platform("uygulama menüsü", "turbo tema")
+            "profil düzenle" -> store("profil aç", "1") && openScreen("profil")
+            "cihaz bilgisi" -> platform("uygulama menüsü", "cihaz bilgisi")
+            "çıkış isteği" -> platform("uygulama menüsü", "çıkış isteği")
+            "geri" -> store("ekran isteği", read("ekran dönüşü:$page").ifBlank { "sunucular" })
+            else -> false
         }
-        else -> false
+    }
+
+    private fun platform(event: String, value: String = ""): Boolean {
+        uiEvent?.invoke(event, value)
+        return false
     }
 
     fun menuRoute(page: String): Boolean = when (page) {
@@ -172,12 +257,24 @@ internal class AndroidScriptHost(
                 store("aktif sunucu adı", read("sahip sunucu adı"))
                 store("sunucu veri", "")
                 store("giriş aşaması", "kanallar")
-            } else if (id.isBlank()) {
+            } else if (id.isBlank() && read("canlı mod") != "1") {
                 store("aktif sunucu adı", "Nopen Community")
             }
-            store("ekran isteği", page)
+            openScreen(page)
         }
-        "temalar" -> read("aktif ekran").isNotBlank() && store("ekran isteği", page)
+        "temalar" -> {
+            val power = context.getSystemService(PowerManager::class.java)
+            store("pil muafiyeti", if (power?.isIgnoringBatteryOptimizations(context.packageName) == true) "1" else "0")
+            openScreen(page)
+        }
+        "sunucu sil" -> ownerGroup() != null && store("ekran isteği", page)
+        "çıkış yap" -> {
+            if (store("oturum anahtarı", "")) {
+                state.clear()
+                store("ekran isteği", "giriş")
+            } else false
+        }
+        "cihaz girişi" -> store("cihaz sekmesi açık", "1") && store("ekran isteği", "giriş")
         else -> false
     }
 
@@ -269,7 +366,7 @@ internal class AndroidScriptHost(
     }
 
     private fun canNotify(notifications: NotificationManager): Boolean =
-        allowNotifications && notifications.areNotificationsEnabled() &&
+        allowNotifications && read("arka plan bildirimi") != "0" && notifications.areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED)

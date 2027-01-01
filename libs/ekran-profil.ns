@@ -4,6 +4,10 @@ kat "bildirim".
 Fiil oluştur profili göster: {
     "Profil Kimliği" >> alanı aç.
     "Temalara Git" >> alanı aç.
+    ("profil aç" >> özel oku) = "1" ise {
+        "Profil Düzenleme Formu" >> alanı aç.
+        "profil aç", "" >> özel yaz.
+    }
     Canlı: canlı mod mu.
     Canlı = 1 ise {
         Takma: "kullanıcı takma" >> özel oku.
@@ -21,20 +25,12 @@ Fiil oluştur profili göster: {
         "Ekran İçeriği", "sunucular" >> canlı satırları yükle.
     }
     Canlı = 0 ise {
-        "Profil Kimliği", "Deniz · @deniz · Çevrimiçi" >> satır ekle.
+        "Profil Kimliği", "Seyit Talha · @nopenstudio · Nopen Studio kurucusu, geliştirici ve topluluk üreticisi." >> satır ekle.
         "Profil Eylemleri" >> alanı aç.
-        "Ekran İçeriği", "12 Topluluk · 24 Arkadaş · 3 Rozet · 42 Gönderi" >> satır ekle.
+        "Ekran İçeriği", "Önizleme Profil Ölçümleri · 4|128|9|34" >> satır ekle.
         "Ekran İçeriği", "Rozetler · Kurucu · Geliştirici · Erken Üye" >> satır ekle.
         "Ekran İçeriği", "Bağlı Topluluklar" >> satır ekle.
     }
-}
-
-Fiil oluştur temaları göster: {
-    "Kilitli Tema" >> alanı aç.
-    "Ekran İçeriği", "Görünüm ve Temalar" >> satır ekle.
-    "Ekran İçeriği", "Sakin Karbon · Ücretsiz · Aktif Tema" >> satır ekle.
-    "Ekran İçeriği", "Kızıl Gece (Turbo) · İndirilebilir · Kilitli" >> satır ekle.
-    "Ekran İçeriği", "Tema yetkisi sunucu doğrulaması gerektirir (UNVERIFIED_IN_V210)." >> satır ekle.
 }
 
 Fiil oluştur profil değişikliğini kaydet: {
@@ -113,20 +109,7 @@ Fiil oluştur profil değişikliğini kaydet: {
         42 >> yükselt.
         kapat.
         Fiil oluştur tıkla: {
+            "ekran dönüşü:temalar", "profil" >> özel yaz.
             "temalar" >> sayfayı çiz.
-        }
-    }
-
-    Düğme oluştur Kilitli Tema: {
-        "Kilitli tema" >> metin.
-        İkincil >> rol.
-        392 >> genişlet.
-        42 >> yükselt.
-        kapat.
-        Fiil oluştur tıkla: {
-            Yetki: "kizil-gece", 0 >> turbo yetki kontrol.
-            Yetki = 0 ise {
-                "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)" >> bu'daki metin.
-            }
         }
     }

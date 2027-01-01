@@ -1,0 +1,86 @@
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur yönetimi göster: {
+    "Alt Menü" >> alanı kapat.
+    "Yönetim Formu" >> alanı aç.
+    "Ekran İçeriği", "Sunucu Yönetim İşlemleri · " + ("sahip üye sayısı" >> özel oku) + "|" +
+        ("sunucu oda sayısı" >> özel oku) + "|" + ("sahip sunucu takma" >> özel oku) >> satır ekle.
+    "Ekran İçeriği", "Sunucu Silme" >> satır ekle.
+}
+
+Fiil oluştur sunucuyu kaydet: {
+    Ad: "Yönetilen Sunucu Adı" >> yazı al.
+    Açıklama: "Yönetilen Sunucu Açıklaması" >> yazı al.
+    Kimlik: "sahip sunucu" >> özel oku.
+    İkon: "sahip sunucu görseli" >> özel oku.
+    (canlı mod mu) = 0 ise {
+        "kart durumu", "Önizleme değişiklikleri sunucuya gönderilmez." >> özel yaz.
+    }
+    (canlı mod mu) = 1 ise {
+        (Kimlik = "") değil ise {
+            Ad = "" ise { Ad: "sahip sunucu adı" >> özel oku. }
+            Açıklama = "" ise { Açıklama: "sahip sunucu açıklaması" >> özel oku. }
+            Adres: "api adresi" >> özel oku.
+            Adres = "" ise { Adres: sunucu adresi. }
+            Veri: "{\"group_id\":" + Kimlik + ",\"name\":" + (Ad >> JSON'daki yazı) +
+                ",\"description\":" + (Açıklama >> JSON'daki yazı) + ",\"image\":" + (İkon >> JSON'daki yazı) + "}". // @wire
+            Yanıt: Adres, ("oturum anahtarı" >> özel oku), "/!api/group/set/profile", Veri >> hesap isteği. // @wire
+            Kök: Yanıt₂ >> JSON'daki ayrıştır.
+            Sonuç: Kök, 0 >> toplu sonuç.
+            Başarı: Sonuç >> başarılı sonuç mu.
+            Başarı = 1 ise {
+                "sahip sunucu adı", Ad >> özel yaz.
+                "sahip sunucu açıklaması", Açıklama >> özel yaz.
+                "kart durumu", "Sunucu bilgileri kaydedildi." >> özel yaz.
+            }
+            Başarı = 0 ise { "kart durumu", "Sunucu kaydedilemedi. Adı, ikonu ve yetkinizi kontrol edin." >> özel yaz. }
+            Sonuç >> sonuç kapat.
+            Kök >> JSON'daki kapat.
+        }
+    }
+}
+
+Fiil oluştur sunucuyu kaldır: {
+    Kimlik: "sahip sunucu" >> özel oku.
+    (canlı mod mu) = 1 ise {
+        (Kimlik = "") değil ise {
+            Adres: "api adresi" >> özel oku.
+            Adres = "" ise { Adres: sunucu adresi. }
+            Veri: "{\"group_id\":" + Kimlik + "}". // @wire
+            Yanıt: Adres, ("oturum anahtarı" >> özel oku), "/!api/group/del", Veri >> hesap isteği. // @wire
+            Kök: Yanıt₂ >> JSON'daki ayrıştır.
+            Sonuç: Kök, 0 >> toplu sonuç.
+            Başarı: Sonuç >> başarılı sonuç mu.
+            Başarı = 1 ise {
+                "sahip sunucu", "" >> özel yaz.
+                "giriş aşaması", "başlangıç" >> özel yaz.
+                "kart hedefi", "sunucum" >> özel yaz.
+                "kart durumu", "Sunucu silindi." >> özel yaz.
+            }
+            Başarı = 0 ise { "kart durumu", "Sunucu silinemedi." >> özel yaz. }
+            Sonuç >> sonuç kapat.
+            Kök >> JSON'daki kapat.
+        }
+    }
+}
+
+// @arayüz
+    Kart oluştur Yönetim Formu: {
+        151 >> yükselt.
+        kapat.
+        Metin Girişi oluştur Yönetilen Sunucu Adı: { "Sunucu adı" >> metin. }
+        Metin Girişi oluştur Yönetilen Sunucu Açıklaması: { "Açıklama" >> metin. }
+    }
+
+// @güncelleme
+("aktif ekran" >> özel oku) = "yönetim" ise {
+    Ad: "sahip sunucu adı" >> özel oku.
+    Bilgi: "sahip sunucu açıklaması" >> özel oku.
+    (canlı mod mu) = 0 ise {
+        Ad: "Nopen Community".
+        Bilgi: "Ortak vizyonlar, ortak sınırlar ve ortak gelişim.".
+    }
+    Ad >> Topluyo'daki Yönetim Formu'daki Yönetilen Sunucu Adı'daki metin.
+    Bilgi >> Topluyo'daki Yönetim Formu'daki Yönetilen Sunucu Açıklaması'daki metin.
+}

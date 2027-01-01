@@ -227,6 +227,7 @@ def build():
                        "--import", "sonuç kapat", "topluyoistemci", "sonuç kapat",
                        "--import", "tam alan", "topluyoileti", "tam alan",
                        "--import", "yazı alan", "topluyoileti", "yazı alan",
+                       "--import", "dizi kuyruğu", "topluyoileti", "dizi kuyruğu",
                        *exports(*verbs))
         screen_modules.append(output)
         actions.extend((name, module) for name in verbs)
@@ -251,7 +252,7 @@ def build():
     layout_order = {
         "kabuk-gezinme": 0, "ekran-giris": 1, "ekran-sunucular": 2, "ekran-dm": 3,
         "ekran-kesfet": 4, "ekran-sunucum": 5, "ekran-profil": 6, "ekran-sohbet": 7,
-        "ekran-olustur": 8,
+        "ekran-olustur": 8, "ekran-yonetim": 9,
     }
     # Anchor the search and the scrolling body after the navigation-specific headers.
     composed_layouts = dict(layouts)
@@ -262,7 +263,7 @@ def build():
                               ("ekran-giris", "ekran-sunucular", "ekran-dm", "ekran-kesfet"))
     layout += composed_layouts.pop("ekran-olustur", "")
     profile, _, profile_footer = composed_layouts.pop("ekran-profil").partition("    // @profil-altı\n")
-    layout += profile
+    layout += profile + composed_layouts.pop("ekran-yonetim", "")
     composed_layouts["ekran-profil"] = profile_footer
     layout += "    Metin Girişi oluştur Sunucu Arama:" + search_and_body
     layout += "".join(section for name, section in sorted(composed_layouts.items(),

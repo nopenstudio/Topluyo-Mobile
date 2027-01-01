@@ -22,20 +22,6 @@ Fiil oluştur mesajları göster: {
     }
 }
 
-Fiil oluştur arkadaşları göster: {
-    "Mesaj Anahtarı" >> alanı aç.
-    "Sunucu Arama" >> alanı aç.
-    Canlı: canlı mod mu.
-    Canlı = 1 ise {
-        "Ekran İçeriği", "arkadaşlar" >> canlı satırları yükle.
-    }
-    Canlı = 0 ise {
-        "Ekran İçeriği", "Deniz · Çevrimiçi · Nopen Community" >> satır ekle.
-        "Ekran İçeriği", "Mert · Çevrimiçi · Geliştirme" >> satır ekle.
-        "Ekran İçeriği", "Zeynep · Çevrimiçi · Tasarım" >> satır ekle.
-    }
-}
-
 // @arayüz
     Satır oluştur Mesaj Anahtarı: {
         40 >> yükselt.
@@ -49,7 +35,7 @@ Fiil oluştur arkadaşları göster: {
             }
         }
         Düğme oluştur Arkadaşlar Sekmesi: {
-            "Arkadaşlar (2)" >> metin.
+            "Arkadaşlar (4)" >> metin.
             İkincil >> rol.
             Fiil oluştur tıkla: {
                 "arkadaşlar" >> sayfayı çiz.
@@ -62,4 +48,15 @@ Fiil oluştur arkadaşları göster: {
     Sayı: "arkadaş sayısı" >> özel oku.
     Sayı = "" ise { Sayı: "0". }
     ("Arkadaşlar (" + Sayı + ")") >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
+}
+
+(canlı mod mu = 0) ise {
+    ("önizleme kabul" >> özel oku) = "1" ise {
+        "Arkadaşlar (5)" >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
+    }
+    (("önizleme kabul" >> özel oku) = "1") değil ise {
+        Sayı: "4".
+        ("aktif ekran" >> özel oku) = "dm" ise { Sayı: "2". }
+        ("Arkadaşlar (" + Sayı + ")") >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
+    }
 }

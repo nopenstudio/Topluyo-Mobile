@@ -112,6 +112,7 @@ class LiveHandler(BaseHTTPRequestHandler):
             elif route == "/!api/group/list":
                 value = [
                     {"id": 42, "name": "Nopen Canlı Sunucu", "online": 88, "owner_id": 7,
+                     "nick": "canli-sunucu", "image": "CDN::/group.png", "description": "Canlı sunucu açıklaması",
                      "readonly_member_count": 11, "readonly_joinlist_count": 2},
                     {"id": 43, "name": "Ortak Topluluk", "owner_id": 20},
                 ] if self.server.login != "empty-account" else []
@@ -133,6 +134,18 @@ class LiveHandler(BaseHTTPRequestHandler):
                 assert data.get("name") == "Yeni E2E Sunucusu" and isinstance(data.get("description"), str)
                 self.server.forms.add("create")
                 value = "yeni-e2e-sunucusu"
+            elif route == "/!api/notification/list":
+                self.server.forms.add("notifications")
+                value = [{"id": 88, "type": "mention", "text": "Test bildirimi", "readed": 0}]
+            elif route == "/!api/notification/read/all":
+                assert data == {}
+                self.server.forms.add("mark_notifications")
+                value = 1
+            elif route == "/!api/group/set/profile":
+                assert data == {"group_id": 42, "name": "Yeni Sunucu Adı",
+                                "description": "Canlı sunucu açıklaması", "image": "CDN::/group.png"}
+                self.server.forms.add("manage")
+                value = 1
             elif route == "/!api/user/set/profile":
                 assert data == {"name": "Yeni Deniz", "nick": "deniz", "about_me": "Topluluk üyesi", "image": ""}
                 self.server.forms.add("profile")
@@ -141,6 +154,7 @@ class LiveHandler(BaseHTTPRequestHandler):
                 assert type(data["group_id"]) is int and data["group_id"] in (42, 43)
                 value = [{"id": 123, "title": "geliştirme", "type": 1}] if data["group_id"] == 42 else [
                     {"id": 124, "title": "genel", "type": 1},
+                    {"id": 125, "title": "Çalışma Odası", "type": 2},
                 ]
             elif route == "/!api/badge/list":
                 value = [{"id": 1, "name": "Kurucu"}]
@@ -303,7 +317,7 @@ def main():
                 assert res.returncode == 0, res.stdout + res.stderr + f"WS auth={srv.ws_authed} subscription={srv.ws_subscribed}"
                 print(res.stdout.strip(), flush=True)
             assert srv.numeric_channel_ok and srv.numeric_group_join_ok and srv.ws_authed and srv.ws_subscribed
-            assert srv.forms == {"create", "invite", "dm", "profile", "friend"}
+            assert srv.forms == {"create", "invite", "dm", "profile", "friend", "notifications", "mark_notifications", "manage"}
             print("PASS FULL_LIVE_VULKAN_UI_E2E_ALL_6_SCREENS", flush=True)
         finally:
             srv.shutdown()

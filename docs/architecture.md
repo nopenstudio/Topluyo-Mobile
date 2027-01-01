@@ -8,7 +8,13 @@
 | `libs/ekran-giris.ns` | `ekran-giris.nbl` | Hesap, cihaz anahtarı ve önizleme girişi |
 | `libs/ekran-sunucular.ns` | `ekran-sunucular.nbl` | Üye olunan sunucular ve seçilen sunucunun kanalları |
 | `libs/ekran-sunucum.ns` | `ekran-sunucum.nbl` | Sahiplik durumu, sunucu özeti ve boş hesap çağrısı |
-| `libs/ekran-dm.ns` | `ekran-dm.nbl` | DM, arkadaş listesi ve kabul edilmiş arkadaş sayısı |
+| `libs/ekran-dm.ns` | `ekran-dm.nbl` | DM görünümü ve dinamik arkadaş sekmesi |
+| `libs/ekran-arkadaslar.ns` | `ekran-arkadaslar.nbl` | Arkadaş listesi, filtreler ve istek işlemleri |
+| `libs/ekran-kanallar.ns` | `ekran-kanallar.nbl` | Sunucunun kanal listesi ve arama |
+| `libs/ekran-yonetim.ns` | `ekran-yonetim.nbl` | Sunucu profili, yönetim ve silme eylemleri |
+| `libs/ekran-ayarlar.ns` | `ekran-ayarlar.nbl` | Görünüm, bağlantı ve hesap tercihleri |
+| `libs/ekran-bildirimler.ns` | `ekran-bildirimler.nbl` | Bildirim gelen kutusu ve okundu durumu |
+| `libs/ekran-ses.ns` | `ekran-ses.nbl` | Sesli oda arayüzü ve önizleme denetimleri |
 | `libs/ekran-olustur.ns` | `ekran-olustur.nbl` | Sunucu oluşturma, kullanıcı adıyla sohbet ve davet formları |
 | `libs/ekran-kesfet.ns` | `ekran-kesfet.nbl` | Keşif afişi, filtreler ve topluluğa katılım |
 | `libs/ekran-profil.ns` | `ekran-profil.nbl` | Profil, düzenleme, paylaşma, bağlı topluluklar ve temalar |

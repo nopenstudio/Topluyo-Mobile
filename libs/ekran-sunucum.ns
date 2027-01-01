@@ -8,8 +8,7 @@ Fiil oluştur sunucumu göster: {
     Canlı = 1 ise {
         Kimlik: "sahip sunucu" >> özel oku.
         Kimlik = "" ise {
-            "Ekran İçeriği", "Henüz bir sunucunuz yok" >> satır ekle.
-            "Sunucu Oluşturma Çağrısı" >> alanı aç.
+            "Ekran İçeriği", "Henüz bir sunucun yok" >> satır ekle.
         }
         (Kimlik = "") değil ise {
             Ad: "sahip sunucu adı" >> özel oku.
@@ -40,26 +39,21 @@ Fiil oluştur sunucumu göster: {
         }
     }
     Canlı = 0 ise {
-        "Kanal Geçişi" >> alanı aç.
-        "Ekran İçeriği", "Nopen Community · 1.248 üye · 42 çevrimiçi" >> satır ekle.
-        "Ekran İçeriği", "1.248 Üye  ·  42 Çevrimiçi  ·  7 Oda  ·  3 İstek" >> satır ekle.
-        "Ekran İçeriği", "Kanallar · # duyurular · # genel · Sesli Sohbet (4)" >> satır ekle.
-        "Ekran İçeriği", "Üyeler · +99   |   Moderasyon · 3 rapor" >> satır ekle.
-        "Ekran İçeriği", "Etkinlik (Son 24 Saat)" >> satır ekle.
-        "Ekran İçeriği", "Sunucuyu Yönet  ·  Davet Bağlantısı" >> satır ekle.
+        ("önizleme sunucu boş" >> özel oku) = "1" ise {
+            "Ekran İçeriği", "Henüz bir sunucun yok" >> satır ekle.
+        }
+        (("önizleme sunucu boş" >> özel oku) = "1") değil ise {
+            "Kanal Geçişi" >> alanı aç.
+            "Ekran İçeriği", "Nopen Community · 1.248 üye · 42 çevrimiçi" >> satır ekle.
+            "Ekran İçeriği", "Kanallar · # duyurular · # genel · Sesli Sohbet (4)" >> satır ekle.
+            "Ekran İçeriği", "Üyeler · +99   |   Moderasyon · 3 rapor" >> satır ekle.
+            "Ekran İçeriği", "Etkinlik (Son 24 Saat)" >> satır ekle.
+            "Ekran İçeriği", "Sunucuyu Yönet  ·  Davet Bağlantısı" >> satır ekle.
+        }
     }
 }
 
 // @arayüz
-    Düğme oluştur Sunucu Oluşturma Çağrısı: {
-        "Sunucu Oluştur" >> metin.
-        Birincil >> rol.
-        kapat.
-        Fiil oluştur tıkla: {
-            "oluşturma eylemi", "sunucu" >> özel yaz.
-            "oluştur" >> sayfayı çiz.
-        }
-    }
     Düğme oluştur Kanal Geçişi: {
         "# geliştirme · 42 çevrimiçi" >> metin.
         Hayalet >> rol.

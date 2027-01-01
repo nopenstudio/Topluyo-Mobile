@@ -35,33 +35,4 @@ export VK_DRIVER_FILES="${VK_DRIVER_FILES:-/usr/share/vulkan/icd.d/lvp_icd.json}
 mapfile -t libraries < build/topluyo-libraries.txt
 libraries=("${libraries[@]/#/build/}")
 build/render-screens "$out_dir" "$font" build/Topluyo.app "${libraries[@]}"
-python3 - "$out_dir" <<'PY'
-import struct, sys, zlib
-from pathlib import Path
-
-def ppm_to_png(ppm_path: Path, png_path: Path):
-    data = ppm_path.read_bytes()
-    header_end = data.index(b"\n255\n") + 5
-    magic, dims = data[:header_end].decode().splitlines()[:2]
-    assert magic == "P6"
-    w, h = map(int, dims.split())
-    rgb = data[header_end:]
-    assert len(rgb) == w * h * 3
-    raw = bytearray()
-    stride = w * 3
-    for y in range(h):
-        raw.append(0)
-        raw.extend(rgb[y * stride:(y + 1) * stride])
-    def chunk(tag, payload):
-        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xffffffff)
-    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
-    png_path.write_bytes(png)
-    ppm_path.unlink()
-
-out = Path(sys.argv[1])
-for ppm in sorted(out.glob("topluyo-*.ppm")):
-    png = ppm.with_suffix(".png")
-    ppm_to_png(ppm, png)
-    print(f"PNG_READY {png.name} bytes={png.stat().st_size}")
-PY
+python3 scripts/compose-screen-images.py "$out_dir" android/app/src/main/assets/reference

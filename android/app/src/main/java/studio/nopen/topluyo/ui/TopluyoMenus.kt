@@ -1,68 +1,65 @@
 package studio.nopen.topluyo.ui
 
 import android.app.AlertDialog
-import android.app.Notification
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import androidx.core.net.toUri
+import studio.nopen.topluyo.runtime.TopluyoLiveService
 
 internal class TopluyoMenus(private val context: Context, private val navigate: (String) -> Unit) {
     fun show(action: String) {
         when (action) {
-            "ayarlar" -> {
-                AlertDialog.Builder(context).setTitle("Ayarlar")
-                    .setItems(arrayOf("Görünüm ve Temalar", "Android bildirim ayarları")) { _, index ->
-                        if (index == 0) navigate("temalar") else notificationSettings()
-                    }.setNegativeButton("Kapat", null).show()
+            "google girişi" -> launch(Intent(Intent.ACTION_VIEW,
+                "https://topluyo.com/!auth/!login/google/?go=topluyo.com".toUri()))
+            "parola yardımı" -> confirm("Parolamı Unuttum",
+                "Hesap yardımı için Topluyo giriş sayfasını tarayıcıda açabilirsin.", "Topluyo'yu Aç") {
+                launch(Intent(Intent.ACTION_VIEW, "https://topluyo.com/?!login=1".toUri()))
             }
-            "bildirimler" -> {
-                val manager = context.getSystemService(NotificationManager::class.java)
-                val lines = manager?.activeNotifications.orEmpty().filter { it.tag != null }
-                    .sortedByDescending { it.postTime }.take(20)
-                    .mapNotNull { it.notification.extras.getCharSequence(Notification.EXTRA_TITLE) }
-                AlertDialog.Builder(context).setTitle("Cihazdaki Topluyo bildirimleri")
-                    .setMessage(lines.joinToString("\n").ifBlank { "Yeni bildirim yok." })
-                    .setNeutralButton("Ayarlar") { _, _ -> notificationSettings() }
-                    .setPositiveButton("Kapat", null).show()
+            "pil muafiyeti" -> launch(TopluyoLiveService.batteryOptimizationExemptionIntent(context))
+            "cihaz bilgisi" -> confirm("Oturum ve Cihazlarım", "Cihaz anahtarı giriş ekranını aç.", "Aç") {
+                navigate("cihaz girişi")
             }
-            "sesli sohbet" -> AlertDialog.Builder(context).setTitle("Sesli Sohbet")
-                .setMessage("Sesli odaya katılım bu mobil sürümde kullanılamıyor.")
-                .setPositiveButton("Kapat", null).show()
+            "çıkış isteği" -> confirm("Çıkış Yap", "Bu cihazda kayıtlı Topluyo oturumu kapatılacak.", "Çıkış Yap") {
+                navigate("çıkış yap")
+            }
+            "kanal işlemleri" -> notice("Kanal işlemleri", "Kanalın üzerine dokunarak sohbeti açabilirsin.")
+            "ses sohbet" -> notice("Sohbete Geç", "Metin sohbetini kanal listesinden açabilirsin.")
+            "turbo tema" -> notice("Topluyo Turbo", "Bu tema için sunucudan Turbo yetkisi gerekiyor.")
+            "oluşturma seçenekleri" -> notice("Sunucu ayarları", "İkon ve görünürlük Topluyo web ayarlarından düzenlenebilir.")
+            "önizleme silme" -> notice("Sunucuyu Sil", "Bu örnek sunucu yalnızca önizlemede gösteriliyor.")
         }
     }
 
-    fun server(link: String) {
-        val entries = if (link.isBlank()) arrayOf("Kanalları göster")
-        else arrayOf("Kanalları göster", "Topluyo web sayfasını aç", "Davet bağlantısını paylaş")
-        AlertDialog.Builder(context).setTitle("Sunucuyu Yönet").setItems(entries) { _, index ->
-            when (index) {
-                0 -> navigate("kanallar")
-                1 -> launch(Intent(Intent.ACTION_VIEW, link.toUri()))
-                2 -> shareInvite(link)
-            }
-        }.setNegativeButton("Kapat", null).show()
+    fun confirmDeletion() {
+        confirm("Sunucuyu Sil", "Sunucu ve kanalları kalıcı olarak silinecek. Bu işlemi geri alamazsın.", "Sunucuyu Sil") {
+            navigate("sunucu sil")
+        }
+    }
+
+    fun openServer(link: String) {
+        if (link.isBlank()) notice("Sunucuyu Yönet", "Sunucu ayarlarına canlı hesabınla erişebilirsin.")
+        else launch(Intent(Intent.ACTION_VIEW, link.toUri()))
     }
 
     fun shareInvite(link: String) {
         if (link.isBlank()) {
-            AlertDialog.Builder(context).setTitle("Davet Bağlantısı")
-                .setMessage("Paylaşılabilir bağlantı canlı sunucudan alınır.")
-                .setPositiveButton("Kapat", null).show()
+            notice("Davet Bağlantısı", "Paylaşılabilir bağlantı canlı sunucudan alınır.")
             return
         }
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
         launch(Intent.createChooser(intent, "Davet bağlantısını paylaş"))
     }
 
-    private fun notificationSettings() = launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    private fun confirm(title: String, message: String, button: String, onConfirm: () -> Unit) {
+        AlertDialog.Builder(context).setTitle(title).setMessage(message)
+            .setNegativeButton("Vazgeç", null).setPositiveButton(button) { _, _ -> onConfirm() }.show()
+    }
+
+    private fun notice(title: String, message: String) {
+        AlertDialog.Builder(context).setTitle(title).setMessage(message).setPositiveButton("Kapat", null).show()
+    }
 
     private fun launch(intent: Intent) {
-        if (runCatching { context.startActivity(intent) }.isFailure) {
-            AlertDialog.Builder(context).setMessage("İşlem bu cihazda açılamadı.")
-                .setPositiveButton("Kapat", null).show()
-        }
+        if (runCatching { context.startActivity(intent) }.isFailure) notice("Topluyo", "İşlem bu cihazda açılamadı.")
     }
 }

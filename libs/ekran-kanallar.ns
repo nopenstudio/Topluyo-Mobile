@@ -1,0 +1,24 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur kanalları göster: {
+    "Alt Menü" >> alanı kapat.
+    "Sunucu Arama" >> alanı aç.
+    Ad: "aktif sunucu adı" >> özel oku.
+    Ad = "" ise { Ad: "Kanallar". }
+    "Ekran İçeriği", "Kanal Başlığı · " + Ad >> satır ekle.
+    "Ekran İçeriği", "Metin Kanalları" >> satır ekle.
+    (canlı mod mu) = 1 ise {
+        "Ekran İçeriği", "kanal listesi" >> canlı satırları yükle.
+    }
+    (canlı mod mu) = 0 ise {
+        "Ekran İçeriği", "# duyurular · 2" >> satır ekle.
+        "Ekran İçeriği", "# genel" >> satır ekle.
+        "Ekran İçeriği", "# geliştirme · 5" >> satır ekle.
+        "Ekran İçeriği", "# tasarım" >> satır ekle.
+        "Ekran İçeriği", "Sesli Odalar" >> satır ekle.
+        "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
+        "Ekran İçeriği", "Çalışma Odası · 0 kişi" >> satır ekle.
+    }
+}

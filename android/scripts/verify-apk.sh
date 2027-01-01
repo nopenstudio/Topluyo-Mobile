@@ -33,6 +33,10 @@ with ZipFile(path, metadata_encoding="utf-8") as apk:
     for asset in required_assets:
         assert apk.getinfo(asset).file_size > 0, f"missing or empty {asset}"
     print(f"APK_BUNDLE PASS assets={len(required_assets)}")
+    reference = Path("app/src/main/assets/reference")
+    for image in sorted(reference.glob("*.png")):
+        assert apk.read(f"assets/reference/{image.name}") == image.read_bytes(), image.name
+    print("APK_REFERENCE_IMAGES PASS")
     for name in entries:
         elf = apk.read(name)
         assert elf[:6] == b"\x7fELF\x02\x01", name
