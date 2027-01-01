@@ -55,7 +55,10 @@ Fiil oluştur sunucumu göster: {
         "Sunucu Oluştur" >> metin.
         Birincil >> rol.
         kapat.
-        Fiil oluştur tıkla: { "oluştur" >> sayfayı çiz. }
+        Fiil oluştur tıkla: {
+            "oluşturma eylemi", "sunucu" >> özel yaz.
+            "oluştur" >> sayfayı çiz.
+        }
     }
     Düğme oluştur Kanal Geçişi: {
         "# geliştirme · 42 çevrimiçi" >> metin.
@@ -65,6 +68,10 @@ Fiil oluştur sunucumu göster: {
         1 >> yükselt.
         kapat.
         Fiil oluştur tıkla: {
+            "sohbet türü", "kanal" >> özel yaz.
+            "sohbet dönüşü", "sunucum" >> özel yaz.
+            "önizleme kanal", "geliştirme" >> özel yaz.
+            "aktif sunucu adı", "Nopen Community" >> özel yaz.
             "sohbet" >> sayfayı çiz.
         }
     }

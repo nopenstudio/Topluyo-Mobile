@@ -1,7 +1,13 @@
 kat "bildirim".
+kat "arayüz".
 
 Fiil oluştur sayfayı çiz: Yazı Sayfa Adı {
     Sayfa: "" + Sayfa Adı.
+    Önceki: "aktif ekran" >> özel oku.
+    (Önceki = Sayfa) değil ise {
+        "Sunucu Arama" >> alanı temizle.
+        "sohbet arama", "" >> özel yaz.
+    }
     "aktif ekran", Sayfa >> özel yaz.
     ekranı sıfırla.
     Sayfa = "sunucular" ise { sunucuları göster. }

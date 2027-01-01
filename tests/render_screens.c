@@ -53,22 +53,45 @@ static enum topluyo_card_action card_action(nui_document *document, const char *
 {
     nui_rect bounds;
     CHECK(nui_bounds(nui_document_ui(document), find(document, title), &bounds) == NUI_OK);
-    return topluyo_card_tap(document, (bounds.x + bounds.width / 2) * SCALE,
-                           (bounds.y + bounds.height / 2) * SCALE, value);
-}
-static void click(nui_document *document, const char *title)
-{
-    nui_context *ui = nui_document_ui(document);
-    nui_rect bounds;
-    CHECK(nui_bounds(ui, find(document, title), &bounds) == NUI_OK);
+    enum topluyo_card_action action;
     nui_input input = {
         .action = NUI_POINTER_DOWN,
-        .x = (bounds.x + bounds.width / 2.0f) * SCALE,
-        .y = (bounds.y + bounds.height / 2.0f) * SCALE
+        .x = (bounds.x + bounds.width / 2) * SCALE,
+        .y = (bounds.y + bounds.height / 2) * SCALE,
     };
-    CHECK(nui_document_input(document, &input) == NUI_OK);
+    CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
     input.action = NUI_POINTER_UP;
-    CHECK(nui_document_input(document, &input) == NUI_OK);
+    CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
+    return action;
+}
+static void tap_at(nui_document *document, float x, float y)
+{
+    nui_input input = {.action = NUI_POINTER_DOWN, .x = x * SCALE, .y = y * SCALE};
+    enum topluyo_card_action action;
+    char value[NUI_ACCESS_LABEL_LIMIT + 1];
+    CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
+    input.action = NUI_POINTER_UP;
+    CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
+}
+
+static void click(nui_document *document, const char *title)
+{
+    nui_rect bounds;
+    CHECK(nui_bounds(nui_document_ui(document), find(document, title), &bounds) == NUI_OK);
+    tap_at(document, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+}
+
+static void search_enter(nui_document *document, const char *placeholder, const char *query)
+{
+    click(document, placeholder);
+    nui_context *ui = nui_document_ui(document);
+    const nui_handle field = nui_focused(ui);
+    CHECK(field && nui_set_text(ui, field, query, (uint32_t)strlen(query)) == NUI_OK);
+    const nui_input enter = {.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER};
+    enum topluyo_card_action action;
+    char value[NUI_ACCESS_LABEL_LIMIT + 1];
+    CHECK(topluyo_input(document, &enter, &action, value) == NUI_OK);
+    CHECK(!nui_focused(ui));
 }
 
 static nui_document_package read_package(const char *path)
@@ -249,6 +272,15 @@ int main(int argc, char **argv)
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
     CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_JOIN && *value);
     puts("PASS DISCOVER_JOIN_CARD_ACTION");
+    search_enter(doc, "Topluluk keşfet...", "GÜVENLİK");
+    CHECK(lookup(doc, "Siber Güvenlik") && !lookup(doc, "Oyun Kulübü"));
+    search_enter(doc, "Topluluk keşfet...", "eşleşmeyen sorgu");
+    CHECK(lookup(doc, "Sonuç bulunamadı."));
+    search_enter(doc, "Topluluk keşfet...", "");
+    CHECK(lookup(doc, "Oyun Kulübü") && !lookup(doc, "Sonuç bulunamadı."));
+    CHECK(card_action(doc, "Tasarım", value) == TOPLUYO_ACTION_NONE);
+    CHECK(lookup(doc, "Tasarım Atölyesi") && !lookup(doc, "Oyun Kulübü"));
+    puts("PASS DISCOVER_ENTER_FILTER_TURKISH_AND_EMPTY_STATE");
 
     click(doc, "Sunucular");
     click(doc, "Sunucum");
@@ -272,6 +304,28 @@ int main(int argc, char **argv)
     topluyo_style_page(doc, "sunucular", false);
     CHECK(card_action(doc, "Aynı Ad", value) == TOPLUYO_ACTION_SERVER && !strcmp(value, "id:43"));
     puts("PASS_EQUAL_DISPLAY_NAMES_USE_DISTINCT_SERVER_IDS");
+
+    CHECK(nui_document_resize(doc, 810, 1215, SCALE) == NUI_OK);
+    topluyo_style_page(doc, "sunucular", false);
+    const char *controls[] = {"DM", "Oluştur", "Profil", "Keşfet", "Sunucular"};
+    const char *pages[] = {"dm", "oluştur", "profil", "keşfet", "sunucular"};
+    for (size_t i = 0; i < sizeof(controls) / sizeof(controls[0]); ++i) {
+        click(doc, controls[i]);
+        CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), pages[i]));
+        topluyo_style_page(doc, pages[i], false);
+    }
+    // The released v0.2 bar ignored both the top and bottom of the painted tab.
+    nui_rect discover_label;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Keşfet"), &discover_label) == NUI_OK);
+    const float discover_x = discover_label.x + discover_label.width / 2;
+    tap_at(doc, discover_x, discover_label.y - 25);
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), "keşfet"));
+    topluyo_style_page(doc, "keşfet", false);
+    nui_rect profile_label;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Profil"), &profile_label) == NUI_OK);
+    tap_at(doc, profile_label.x + profile_label.width / 2, profile_label.y + profile_label.height);
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), "profil"));
+    puts("PASS MOBILE_SHORT_SURFACE_ALL_NAV_TABS_USE_VISIBLE_HIT_TARGET");
 
     nui_vk_destroy(vk);
     canvas_close(&canvas);

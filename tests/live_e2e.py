@@ -105,6 +105,10 @@ class LiveHandler(BaseHTTPRequestHandler):
                 if data.get("nick") == "aylin":
                     self.server.forms.add("dm")
                     value = {"id": 4, "name": "Aylin", "nick": "aylin"}
+            elif route == "/!api/friend/add":
+                assert type(data["user_id"]) is int and data["user_id"] == 4
+                self.server.forms.add("friend")
+                value = 1
             elif route == "/!api/group/list":
                 value = [
                     {"id": 42, "name": "Nopen Canlı Sunucu", "online": 88, "owner_id": 7,
@@ -299,7 +303,7 @@ def main():
                 assert res.returncode == 0, res.stdout + res.stderr + f"WS auth={srv.ws_authed} subscription={srv.ws_subscribed}"
                 print(res.stdout.strip(), flush=True)
             assert srv.numeric_channel_ok and srv.numeric_group_join_ok and srv.ws_authed and srv.ws_subscribed
-            assert srv.forms == {"create", "invite", "dm", "profile"}
+            assert srv.forms == {"create", "invite", "dm", "profile", "friend"}
             print("PASS FULL_LIVE_VULKAN_UI_E2E_ALL_6_SCREENS", flush=True)
         finally:
             srv.shutdown()

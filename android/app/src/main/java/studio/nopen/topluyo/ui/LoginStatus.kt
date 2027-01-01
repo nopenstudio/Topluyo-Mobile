@@ -28,6 +28,7 @@ internal object LoginStatus {
         "Profil güncellendi.",
         "Hata: Profil değişikliği tamamlanamadı.",
         "Sesli oda bu önizlemede kullanılamıyor.",
+        "Arkadaş isteği işlendi.", "Arkadaş isteği gönderilemedi.",
     )
 
     fun display(value: String): String = if (value in messages || http.matches(value)) value else fallback

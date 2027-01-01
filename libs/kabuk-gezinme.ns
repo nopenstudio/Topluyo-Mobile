@@ -67,6 +67,7 @@ Fiil oluştur ekranı sıfırla: {
             "Oluştur +" >> metin.
             İkincil >> rol.
             Fiil oluştur tıkla: {
+                "oluşturma eylemi", "" >> özel yaz.
                 "oluştur" >> sayfayı çiz.
             }
         }

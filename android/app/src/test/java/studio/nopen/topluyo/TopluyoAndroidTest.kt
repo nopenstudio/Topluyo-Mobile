@@ -13,6 +13,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.nopen.topluyo.runtime.AndroidScriptHost
 import studio.nopen.topluyo.runtime.NotificationDeduplicator
 import studio.nopen.topluyo.runtime.SecretRedactor
 import studio.nopen.topluyo.runtime.ThemeStorage
@@ -98,6 +99,28 @@ class TopluyoAndroidTest {
         } finally {
             filesDir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun previewMenusRouteByTapWithoutPersistingUiState() {
+        val context = RuntimeEnvironment.getApplication()
+        val events = mutableListOf<Pair<String, String>>()
+        val host = AndroidScriptHost(context, "route-test", false) { key, value -> events.add(key to value) }
+        host.store("aktif ekran", "sunucular")
+        assertTrue(host.cardAction(4, "Oyun Kulübü".toByteArray()))
+        assertEquals("kanallar", host.read("ekran isteği"))
+        assertEquals("Oyun Kulübü", host.read("aktif sunucu adı"))
+        host.store("aktif ekran", "kanallar")
+        assertTrue(host.cardAction(2, "# genel".toByteArray()))
+        assertEquals("sohbet", host.read("ekran isteği"))
+        assertEquals("genel", host.read("önizleme kanal"))
+        assertTrue(host.cardAction(6, "sohbet arama".toByteArray()))
+        assertEquals("1", host.read("sohbet arama"))
+        assertTrue(host.cardAction(6, "sohbet arama".toByteArray()))
+        assertEquals("", host.read("sohbet arama"))
+        assertFalse(host.cardAction(6, "ayarlar".toByteArray()))
+        assertEquals(listOf("uygulama menüsü" to "ayarlar"), events)
+        assertEquals("", AndroidScriptHost(context, "route-test", false).read("aktif ekran"))
     }
 
     @Test

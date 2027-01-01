@@ -2,10 +2,19 @@ kat "arayüz".
 kat "topluyocanlı".
 kat "bildirim".
 
+Fiil oluştur sohbet aramasını değiştir: {
+    ("sohbet arama" >> özel oku) = "1" ise { "Sunucu Arama" >> alanı aç. }
+    (("sohbet arama" >> özel oku) = "1") değil ise {
+        "Sunucu Arama" >> alanı temizle.
+        "Sunucu Arama" >> alanı kapat.
+    }
+}
+
 Fiil oluştur sohbeti göster: {
     "Alt Menü" >> alanı kapat.
     "Sohbet İşlemleri" >> alanı aç.
     "Kanallara Dön" >> alanı aç.
+    ("sohbet arama" >> özel oku) = "1" ise { "Sunucu Arama" >> alanı aç. }
     Canlı: canlı mod mu.
     Canlı = 1 ise {
         ("sohbet türü" >> özel oku) = "dm" ise {
@@ -20,15 +29,24 @@ Fiil oluştur sohbeti göster: {
         "Ekran İçeriği", "sohbet" >> canlı satırları yükle.
     }
     Canlı = 0 ise {
-        Önizleme Kanalı: "önizleme kanal" >> özel oku.
-        Önizleme Kanalı = "" ise { Önizleme Kanalı: "geliştirme". }
-        "Ekran İçeriği", "# " + Önizleme Kanalı + " · Nopen Community · 42 çevrimiçi" >> satır ekle.
-        "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
-        "Ekran İçeriği", "Nopen Kurucusu · Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
-        "Ekran İçeriği", "Mert · Okunabilirlik çok daha rahat. İlk test mesajı:" >> satır ekle.
-        "Ekran İçeriği", "Kod örneği" >> satır ekle.
-        "Ekran İçeriği", "NopenBot · Bağlantı aktif." >> satır ekle.
-        "Ekran İçeriği", "Zeynep · Anlık bildirim de geliyorsa :)" >> satır ekle.
+        ("sohbet türü" >> özel oku) = "dm" ise {
+            Kişi: "aktif kişi adı" >> özel oku.
+            "Ekran İçeriği", "@ " + Kişi + " · Doğrudan mesaj" >> satır ekle.
+            "Ekran İçeriği", Kişi + " · Merhaba! Bu bir önizleme konuşması." >> satır ekle.
+        }
+        (("sohbet türü" >> özel oku) = "dm") değil ise {
+            Önizleme Kanalı: "önizleme kanal" >> özel oku.
+            Önizleme Kanalı = "" ise { Önizleme Kanalı: "geliştirme". }
+            Sunucu: "aktif sunucu adı" >> özel oku.
+            Sunucu = "" ise { Sunucu: "Nopen Community". }
+            "Ekran İçeriği", "# " + Önizleme Kanalı + " · " + Sunucu >> satır ekle.
+            "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
+            "Ekran İçeriği", "Nopen Kurucusu · Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
+            "Ekran İçeriği", "Mert · Okunabilirlik çok daha rahat. İlk test mesajı:" >> satır ekle.
+            "Ekran İçeriği", "Kod örneği" >> satır ekle.
+            "Ekran İçeriği", "NopenBot · Bağlantı aktif." >> satır ekle.
+            "Ekran İçeriği", "Zeynep · Anlık bildirim de geliyorsa :)" >> satır ekle.
+        }
     }
 }
 

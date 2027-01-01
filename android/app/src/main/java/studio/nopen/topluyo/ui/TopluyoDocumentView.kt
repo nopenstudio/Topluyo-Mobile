@@ -36,10 +36,10 @@ private object NativeTopluyoDocument {
     external fun frame(handle: Long, time: Long): Long
     external fun avatarTargets(handle: Long): ByteArray
     external fun input(handle: Long, action: Int, x: Float, y: Float, key: Int, text: ByteArray?): Int
-    external fun focusInfo(handle: Long): Int
+    external fun focusInfo(handle: Long): Long
     external fun bootstrap(handle: Long): Int
     external fun focusedText(handle: Long): ByteArray
-    external fun editText(handle: Long, text: ByteArray, loginField: Boolean): Boolean
+    external fun editText(handle: Long, text: ByteArray, loginField: Boolean, focus: Long): Boolean
     external fun scroll(handle: Long, x: Float, y: Float, delta: Float)
     external fun close(handle: Long)
 }
@@ -63,6 +63,7 @@ class TopluyoDocumentView(
     private val thread = HandlerThread("Topluyo Vulkan").apply { start() }
     private val worker = Handler(thread.looper)
     private var foregroundSession = false
+    private val menus = TopluyoMenus(context, ::navigateFromMenu)
     private val direct = DirectLink { payload ->
         worker.post {
             if (foregroundSession && handle != 0L && scriptHost.read("giriş aşaması").isEmpty()) {
@@ -76,7 +77,11 @@ class TopluyoDocumentView(
     private var surfaceGeneration = 0
     private var loginProgress: String? = null
     private var editValue = ""
-    private var focusKind = 0
+    private var focusTarget = 0L
+    private val focusKind: Int get() = (focusTarget and 7L).toInt()
+    private var frameDue = Long.MAX_VALUE
+    private var frameInFlight = false
+    private var bootstrapRequested = false
     private var active = false
     private var bound = false
     private var textFocused = false
@@ -164,6 +169,7 @@ class TopluyoDocumentView(
     private fun detachSurface() {
         surfaceGeneration++
         removeCallbacks(drawFrame)
+        frameDue = Long.MAX_VALUE
         showAvatars(byteArrayOf(), emptyMap())
         bound = false
         if (opened) worker.post { NativeTopluyoDocument.surface(handle, null, 0, 0, density) }
@@ -171,12 +177,19 @@ class TopluyoDocumentView(
 
     private fun schedule(delay: Long = 0L) {
         if (!bound || closed) return
-        removeCallbacks(drawFrame)
-        postDelayed(drawFrame, delay)
+        val due = SystemClock.uptimeMillis() + delay
+        if (due >= frameDue) return
+        frameDue = due
+        if (!frameInFlight) {
+            removeCallbacks(drawFrame)
+            postDelayed(drawFrame, delay)
+        }
     }
 
     private fun drawDocument() {
+        frameDue = Long.MAX_VALUE
         if (!bound || !opened) return
+        frameInFlight = true
         val generation = surfaceGeneration
         val flinging = scroller.computeScrollOffset()
         val current = scroller.currY
@@ -190,13 +203,25 @@ class TopluyoDocumentView(
             val avatars = if (delay >= 0) NativeTopluyoDocument.avatarTargets(handle) else byteArrayOf()
             val urls = if (avatars.isNotEmpty()) scriptHost.avatarUrls() else emptyMap()
             post {
-                if (closed || generation != surfaceGeneration) return@post
+                frameInFlight = false
+                if (closed) return@post
+                val pending = frameDue
+                frameDue = Long.MAX_VALUE
+                if (generation != surfaceGeneration) {
+                    if (bound) schedule()
+                    return@post
+                }
                 showAvatars(avatars, urls)
                 if (delay < 0L) {
                     detachSurface()
                     report("Android Vulkan çizimi durdu.")
-                } else if (flinging || delay != NO_FRAME) {
-                    schedule(if (flinging) minOf(delay, 16L) else delay)
+                } else {
+                    if (pending != Long.MAX_VALUE) schedule((pending - SystemClock.uptimeMillis()).coerceAtLeast(0))
+                    if (flinging || delay != NO_FRAME) schedule(if (flinging) minOf(delay, 16L) else delay)
+                    if (bootstrapRequested && pending == Long.MAX_VALUE) {
+                        bootstrapRequested = false
+                        bootstrap()
+                    }
                 }
             }
         }
@@ -219,8 +244,26 @@ class TopluyoDocumentView(
                     showLoginState(value)
                 }
                 "pano isteği" -> pasteLogin()
-                "başlangıç isteği" -> postDelayed(::bootstrap, 20L)
+                "başlangıç isteği" -> {
+                    bootstrapRequested = true
+                    schedule()
+                }
                 "kart durumu" -> showLoginState(value)
+                "uygulama menüsü" -> menus.show(value)
+                "sunucu menüsü" -> menus.server(value)
+                "davet paylaş" -> menus.shareInvite(value)
+            }
+        }
+    }
+
+    private fun navigateFromMenu(page: String) {
+        if (!opened) return
+        worker.post {
+            if (scriptHost.menuRoute(page)) {
+                NativeTopluyoDocument.bootstrap(handle)
+                post { schedule() }
+            } else {
+                post { showLoginState("Bu işlem için canlı oturum açın.") }
             }
         }
     }
@@ -275,11 +318,13 @@ class TopluyoDocumentView(
 
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
         if (!textFocused || !opened) return null
+        val connectionFocus = focusTarget
         val secret = focusKind == 2
         outAttrs.inputType = InputType.TYPE_CLASS_TEXT or if (secret) {
             InputType.TYPE_TEXT_VARIATION_PASSWORD
         } else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        outAttrs.imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+        outAttrs.imeOptions = (if (focusKind == 3) EditorInfo.IME_ACTION_SEARCH else EditorInfo.IME_ACTION_SEND) or
+            EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         val value = SpannableStringBuilder(editValue).apply { Selection.setSelection(this, length) }
         outAttrs.initialSelStart = value.length
@@ -288,7 +333,7 @@ class TopluyoDocumentView(
             override fun getEditable(): Editable = value
 
             private fun update(success: Boolean): Boolean {
-                if (success) setEditorText(value.toString(), loginField = false)
+                if (success && connectionFocus == focusTarget) setEditorText(value.toString(), loginField = false)
                 return success
             }
 
@@ -306,7 +351,11 @@ class TopluyoDocumentView(
             override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean =
                 update(super.deleteSurroundingTextInCodePoints(beforeLength, afterLength))
 
-            override fun performEditorAction(actionCode: Int): Boolean = send(KEY_DOWN, key = ENTER)
+            override fun performEditorAction(actionCode: Int): Boolean {
+                if (connectionFocus != focusTarget) return false
+                setEditorText(value.toString(), loginField = false)
+                return send(KEY_DOWN, key = ENTER, expectedFocus = connectionFocus)
+            }
         }
     }
 
@@ -314,9 +363,10 @@ class TopluyoDocumentView(
         val bytes = value.toByteArray(Charsets.UTF_8)
         if (bytes.size > MAX_INPUT_BYTES || !opened) return
         editValue = value
+        val expectedFocus = focusTarget ushr 3
         worker.post {
             val changed = try {
-                NativeTopluyoDocument.editText(handle, bytes, loginField)
+                NativeTopluyoDocument.editText(handle, bytes, loginField, expectedFocus)
             } finally {
                 bytes.fill(0)
             }
@@ -330,7 +380,8 @@ class TopluyoDocumentView(
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (textFocused) {
             when (keyCode) {
-                KeyEvent.KEYCODE_ENTER -> return send(KEY_DOWN, key = ENTER)
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER ->
+                    return event.repeatCount > 0 || send(KEY_DOWN, key = ENTER, expectedFocus = focusTarget)
                 KeyEvent.KEYCODE_DEL -> return send(KEY_DOWN, key = BACKSPACE)
                 KeyEvent.KEYCODE_FORWARD_DEL -> return send(KEY_DOWN, key = DELETE)
             }
@@ -349,18 +400,20 @@ class TopluyoDocumentView(
         key: Int = 0,
         text: String? = null,
         requestIme: Boolean = false,
+        expectedFocus: Long = 0L,
     ): Boolean {
         if (!opened) return false
         val bytes = text?.toByteArray(Charsets.UTF_8)
         worker.post {
             val result = try {
+                if (expectedFocus != 0L && NativeTopluyoDocument.focusInfo(handle) != expectedFocus) return@post
                 NativeTopluyoDocument.input(handle, action, x, y, key, bytes)
             } finally {
                 bytes?.fill(0)
             }
             if (action == POINTER_UP || action == KEY_DOWN) syncDirect()
-            val kind = NativeTopluyoDocument.focusInfo(handle)
-            val current = if (kind != 0 && (requestIme || action == KEY_DOWN)) {
+            val focus = NativeTopluyoDocument.focusInfo(handle)
+            val current = if (focus != 0L && (requestIme || action == KEY_DOWN || action == TEXT_COMMIT)) {
                 NativeTopluyoDocument.focusedText(handle).let { snapshot ->
                     try { snapshot.toString(Charsets.UTF_8) } finally { snapshot.fill(0) }
                 }
@@ -368,9 +421,9 @@ class TopluyoDocumentView(
             post {
                 if (closed) return@post
                 val loginError = if (result < 0) LoginStatus.interrupted(loginProgress) else null
-                val previous = focusKind
-                focusKind = kind
-                textFocused = kind != 0
+                val previous = focusTarget
+                focusTarget = focus
+                textFocused = focus != 0L
                 if (current != null) editValue = current
                 if (!textFocused) editValue = ""
                 if (loginError != null) {
@@ -378,7 +431,8 @@ class TopluyoDocumentView(
                     setEditorText("", loginField = true)
                     showLoginState(loginError)
                 }
-                if (previous != kind || loginError != null) {
+                if (previous != focus || loginError != null || action == TEXT_COMMIT ||
+                    (action == KEY_DOWN && key != ENTER)) {
                     ime?.restartInput(this)
                     if (!textFocused) ime?.hideSoftInputFromWindow(windowToken, 0)
                 }
