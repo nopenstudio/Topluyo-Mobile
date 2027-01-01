@@ -64,21 +64,21 @@ static enum topluyo_card_action card_action(nui_document *document, const char *
     CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
     return action;
 }
-static void click(nui_document *document, const char *title)
+static void tap_at(nui_document *document, float x, float y)
 {
-    nui_context *ui = nui_document_ui(document);
-    nui_rect bounds;
-    CHECK(nui_bounds(ui, find(document, title), &bounds) == NUI_OK);
-    nui_input input = {
-        .action = NUI_POINTER_DOWN,
-        .x = (bounds.x + bounds.width / 2.0f) * SCALE,
-        .y = (bounds.y + bounds.height / 2.0f) * SCALE
-    };
+    nui_input input = {.action = NUI_POINTER_DOWN, .x = x * SCALE, .y = y * SCALE};
     enum topluyo_card_action action;
     char value[NUI_ACCESS_LABEL_LIMIT + 1];
     CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
     input.action = NUI_POINTER_UP;
     CHECK(topluyo_input(document, &input, &action, value) == NUI_OK);
+}
+
+static void click(nui_document *document, const char *title)
+{
+    nui_rect bounds;
+    CHECK(nui_bounds(nui_document_ui(document), find(document, title), &bounds) == NUI_OK);
+    tap_at(document, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
 }
 
 static void search_enter(nui_document *document, const char *placeholder, const char *query)
@@ -314,6 +314,17 @@ int main(int argc, char **argv)
         CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), pages[i]));
         topluyo_style_page(doc, pages[i], false);
     }
+    // The released v0.2 bar ignored both the top and bottom of the painted tab.
+    nui_rect discover_label;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Keşfet"), &discover_label) == NUI_OK);
+    const float discover_x = discover_label.x + discover_label.width / 2;
+    tap_at(doc, discover_x, discover_label.y - 25);
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), "keşfet"));
+    topluyo_style_page(doc, "keşfet", false);
+    nui_rect profile_label;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Profil"), &profile_label) == NUI_OK);
+    tap_at(doc, profile_label.x + profile_label.width / 2, profile_label.y + profile_label.height);
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), "profil"));
     puts("PASS MOBILE_SHORT_SURFACE_ALL_NAV_TABS_USE_VISIBLE_HIT_TARGET");
 
     nui_vk_destroy(vk);
