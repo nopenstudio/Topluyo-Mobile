@@ -208,34 +208,26 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_input(JNIEnv *env, jobject ta
         .action = (nui_action)action, .x = x, .y = y, .key = (uint32_t)key,
         .text = text ? data : NULL, .text_bytes = (uint32_t)length
     };
-    const nui_status status = nui_document_input(host->document, &input);
+    char label[NUI_ACCESS_LABEL_LIMIT + 1];
+    enum topluyo_card_action card;
+    const nui_status status = topluyo_input(host->document, &input, &card, label);
     if (length) memset(data, 0, (size_t)length);
     if (status != NUI_OK) return -1;
-    if (action == NUI_POINTER_UP || action == NUI_KEY_DOWN) style_page(host, env);
-    if (action == NUI_POINTER_UP && host->card_action) {
-        char label[NUI_ACCESS_LABEL_LIMIT + 1] = {0};
-        enum topluyo_card_action card = topluyo_card_tap(host->document, x, y, label);
-        if (card != TOPLUYO_ACTION_NONE && label[0]) {
-            jsize bytes = (jsize)strlen(label);
-            jbyteArray value = (*env)->NewByteArray(env, bytes);
-            if (value) {
-                (*env)->SetByteArrayRegion(env, value, 0, bytes, (const jbyte *)label);
-                jboolean allowed = (*env)->CallBooleanMethod(env, host->callbacks, host->card_action, card, value);
-                (*env)->DeleteLocalRef(env, value);
-                if ((*env)->ExceptionCheck(env)) {
-                    (*env)->ExceptionClear(env);
-                    return -1;
-                }
-                if (allowed && card == TOPLUYO_ACTION_CHANNEL &&
-                    topluyo_press(host->document, "Kanal Geçişi") == NUI_OK) {
-                    style_page(host, env);
-                } else if (allowed) {
-                    if (topluyo_press(host->document, "Canlı Olay Düğmesi") != NUI_OK) return -1;
-                    style_page(host, env);
-                }
-            }
+    if (host->card_action && card != TOPLUYO_ACTION_NONE && label[0]) {
+        const jsize bytes = (jsize)strlen(label);
+        jbyteArray value = (*env)->NewByteArray(env, bytes);
+        if (!value) return -1;
+        (*env)->SetByteArrayRegion(env, value, 0, bytes, (const jbyte *)label);
+        const jboolean allowed = (*env)->CallBooleanMethod(env, host->callbacks, host->card_action, card, value);
+        (*env)->DeleteLocalRef(env, value);
+        if ((*env)->ExceptionCheck(env)) {
+            (*env)->ExceptionClear(env);
+            return -1;
         }
+        if (allowed && topluyo_press(host->document, "Canlı Olay Düğmesi") != NUI_OK) return -1;
     }
+    if (action == NUI_POINTER_UP || (action == NUI_KEY_DOWN && key == NUI_KEY_ENTER))
+        style_page(host, env);
     nui_context *ui = nui_document_ui(host->document);
     nui_kind kind;
     nui_handle focus = nui_focused(ui);
@@ -250,7 +242,7 @@ static bool named_field(nui_context *ui, nui_handle handle, const char *name)
         strcmp(label, name) == 0;
 }
 
-JNIEXPORT jint JNICALL
+JNIEXPORT jlong JNICALL
 Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_focusInfo(JNIEnv *env, jobject target, jlong handle)
 {
     (void)env;
@@ -259,8 +251,9 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_focusInfo(JNIEnv *env, jobjec
     nui_handle focus = nui_focused(ui);
     nui_kind kind;
     if (!focus || nui_get_kind(ui, focus, &kind) != NUI_OK || kind != NUI_TEXTBOX) return 0;
-    if (named_field(ui, focus, "Oturum Anahtarı") || named_field(ui, focus, "Hesap Parolası")) return 2;
-    return 1;
+    const bool secret = named_field(ui, focus, "Oturum Anahtarı") || named_field(ui, focus, "Hesap Parolası");
+    const int field_type = secret ? 2 : named_field(ui, focus, "Sunucu Arama") ? 3 : 1;
+    return ((jlong)focus << 3) | field_type;
 }
 
 JNIEXPORT jbyteArray JNICALL
@@ -290,13 +283,14 @@ static void visit_login(void *context, const nui_paint_item_v3 *item)
 
 JNIEXPORT jboolean JNICALL
 Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_editText(JNIEnv *env, jobject target, jlong handle,
-                                                            jbyteArray text, jboolean edit_login)
+                                                            jbyteArray text, jboolean edit_login, jlong expected_focus)
 {
     (void)target;
     jsize length = (*env)->GetArrayLength(env, text);
     if (length > (jsize)NUI_TEXT_LIMIT) return JNI_FALSE;
     nui_context *ui = nui_document_ui(from_handle(handle)->document);
     nui_handle field = nui_focused(ui);
+    if (!edit_login && field != (nui_handle)expected_focus) return JNI_FALSE;
     if (edit_login) {
         struct find_login find = {.ui = ui};
         if (nui_visit_v3(ui, visit_login, &find) != NUI_OK) return JNI_FALSE;

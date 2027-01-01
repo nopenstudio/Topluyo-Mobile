@@ -36,11 +36,14 @@ internal class AndroidScriptHost(
         .digest(projectId.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val store = PrivateProjectStore(context, namespace)
-    private var pendingDirectFrame = ""
+    // Routing, API snapshots and pending events belong to this VM. Only
+    // credentials and explicit preferences cross process boundaries.
+    private val state = mutableMapOf<String, String>()
+    private val persistent = setOf("oturum anahtarı", "etkin tema", "sessiz kanallar")
 
     fun visualPage(): String {
-        val page = read("aktif ekran")
-        if (page !in setOf("sunucular", "sunucum", "kanallar", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar")) {
+        val page = read("aktif ekran").ifBlank { "giriş" }
+        if (page !in setOf("giriş", "sunucular", "sunucum", "kanallar", "dm", "arkadaşlar", "keşfet", "profil", "sohbet", "oluştur", "temalar")) {
             return ""
         }
         return (if (read("canlı mod") == "1") "1" else "0") + page
@@ -73,17 +76,12 @@ internal class AndroidScriptHost(
     fun cardAction(action: Int, label: ByteArray): Boolean {
         val title = label.toString(Charsets.UTF_8)
         val live = read("canlı mod") == "1"
+        if (action == 6) return menu(title)
         if (action == 3) {
-            uiEvent?.invoke("kart durumu", "Sesli oda bu önizlemede kullanılamıyor.")
+            uiEvent?.invoke("uygulama menüsü", "sesli sohbet")
             return false
         }
-        if (!live) {
-            if (action == 2 && title in setOf("# duyurular", "# genel", "# geliştirme")) {
-                return store("önizleme kanal", title.removePrefix("# "))
-            }
-            if (action == 1) uiEvent?.invoke("kart durumu", "Topluluğa katılmak için canlı oturum açın.")
-            return false
-        }
+        if (!live) return previewCard(action, title)
 
         val page = read("aktif ekran")
         val id = title.removePrefix("id:").takeIf { title.startsWith("id:") }?.toLongOrNull() ?: 0
@@ -114,16 +112,73 @@ internal class AndroidScriptHost(
                 store("aktif kanal adı", display) &&
                 store("sohbet türü", "kanal") && store("sohbet dönüşü", page) &&
                 store("kanal veri", "") && store("giriş aşaması", "geçmiş") &&
-                store("kart hedefi", "sohbet")
+                store("ekran isteği", "sohbet")
             4 -> store("aktif sunucu", id.toString()) &&
                 store("aktif sunucu adı", display) && store("sunucu veri", "") &&
-                store("giriş aşaması", "kanallar") && store("kart hedefi", "kanallar")
+                store("giriş aşaması", "kanallar") && store("ekran isteği", "kanallar")
             5 -> store("aktif kişi", id.toString()) && store("aktif kişi adı", display) &&
                 store("sohbet türü", "dm") && store("sohbet dönüşü", page) &&
                 store("kanal veri", "") && store("giriş aşaması", "kişi geçmişi") &&
-                store("kart hedefi", "sohbet")
+                store("ekran isteği", "sohbet")
             else -> false
         }
+    }
+
+    private fun previewCard(action: Int, title: String): Boolean {
+        val page = read("aktif ekran")
+        return when (action) {
+            1 -> {
+                uiEvent?.invoke("kart durumu", "Topluluğa katılmak için canlı oturum açın.")
+                false
+            }
+            2 -> title.startsWith("# ") && store("önizleme kanal", title.removePrefix("# ")) &&
+                store("sohbet türü", "kanal") && store("sohbet dönüşü", page) && store("ekran isteği", "sohbet")
+            4 -> store("aktif sunucu adı", title) && store("ekran isteği", "kanallar")
+            5 -> store("aktif kişi adı", title) && store("sohbet türü", "dm") &&
+                store("sohbet dönüşü", page) && store("ekran isteği", "sohbet")
+            else -> false
+        }
+    }
+
+    private fun menu(action: String): Boolean = when (action) {
+        "arkadaş" -> if (read("aktif ekran").isBlank()) {
+            uiEvent?.invoke("kart durumu", "Bu işlem için canlı oturum açın.")
+            false
+        } else store("oluşturma eylemi", "arkadaş") && store("ekran isteği", "oluştur")
+        "sohbet arama" -> {
+            val open = read("sohbet arama") == "1"
+            store("sohbet arama", if (open) "" else "1") && store("ekran isteği", "sohbet arama")
+        }
+        "bildirimler", "ayarlar", "sesli sohbet" -> {
+            uiEvent?.invoke("uygulama menüsü", action)
+            false
+        }
+        "sunucu yönet", "davet paylaş" -> {
+            val id = read("sahip sunucu").toLongOrNull()
+            val nick = rows("başlangıç veri", 0).singleOrNull { id != null && it.optLong("id") == id }
+                ?.optString("nick").orEmpty()
+            val link = nick.takeIf { it.isNotBlank() }?.let { "https://topluyo.com/${Uri.encode(it)}" }.orEmpty()
+            uiEvent?.invoke(if (action == "sunucu yönet") "sunucu menüsü" else "davet paylaş", link)
+            false
+        }
+        else -> false
+    }
+
+    fun menuRoute(page: String): Boolean = when (page) {
+        "kanallar" -> {
+            val id = read("sahip sunucu")
+            if (id.isNotBlank() && id != read("aktif sunucu")) {
+                store("aktif sunucu", id)
+                store("aktif sunucu adı", read("sahip sunucu adı"))
+                store("sunucu veri", "")
+                store("giriş aşaması", "kanallar")
+            } else if (id.isBlank()) {
+                store("aktif sunucu adı", "Nopen Community")
+            }
+            store("ekran isteği", page)
+        }
+        "temalar" -> read("aktif ekran").isNotBlank() && store("ekran isteği", page)
+        else -> false
     }
 
     fun androidCall(operation: Int, arguments: Array<ByteArray>, options: Int): ByteArray = runCatching {
@@ -202,17 +257,15 @@ internal class AndroidScriptHost(
     }
 
     fun store(key: String, value: String): Boolean {
-        if (key == "bekleyen olay") {
-            pendingDirectFrame = value
-            return true
-        }
-        return store.write(key, value)
+        if (key.isBlank() || key.length > 128 || value.length > 262144) return false
+        if (key in persistent && !store.write(key, value)) return false
+        state[key] = value
+        return true
     }
 
     fun read(key: String): String = when (key) {
-        "bekleyen olay" -> pendingDirectFrame
         "platform canlı bağlantısı" -> "1"
-        else -> store.read(key).orEmpty()
+        else -> state[key] ?: if (key in persistent) state.getOrPut(key) { store.read(key).orEmpty() } else ""
     }
 
     private fun canNotify(notifications: NotificationManager): Boolean =

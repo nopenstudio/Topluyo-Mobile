@@ -21,7 +21,12 @@ Fiil oluştur sunucuları göster: {
 Fiil oluştur kanalları göster: {
     Ad: "aktif sunucu adı" >> özel oku.
     (Ad = "") değil ise { "Ekran İçeriği", Ad >> satır ekle. }
-    "Ekran İçeriği", "kanallar" >> canlı satırları yükle.
+    (canlı mod mu) = 1 ise { "Ekran İçeriği", "kanallar" >> canlı satırları yükle. }
+    (canlı mod mu) = 0 ise {
+        "Ekran İçeriği", "# duyurular" >> satır ekle.
+        "Ekran İçeriği", "# genel" >> satır ekle.
+        "Ekran İçeriği", "# geliştirme" >> satır ekle.
+    }
 }
 
 // @arayüz

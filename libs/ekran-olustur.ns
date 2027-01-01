@@ -4,6 +4,54 @@ kat "bildirim".
 Fiil oluştur oluşturmayı göster: {
     "Ekran İçeriği" >> alanı kapat.
     "Yapım İşlemleri" >> alanı aç.
+    Eylem: "oluşturma eylemi" >> özel oku.
+    (Eylem = "") değil ise {
+        "Yapım Formu" >> alanı aç.
+        Eylem = "sunucu" ise { "Sunucu Açıklaması" >> alanı aç. }
+        (Eylem = "sunucu") değil ise { "Sunucu Açıklaması" >> alanı kapat. }
+    }
+}
+
+Fiil oluştur arkadaş isteği gönder: {
+    Ad: ("İşlem Girdisi" >> yazı al) >> Metin'deki kırp.
+    Anahtar: "oturum anahtarı" >> özel oku.
+    Adres: "api adresi" >> özel oku.
+    Adres = "" ise { Adres: sunucu adresi. }
+    Son: 0.
+    (canlı mod mu) = 1 ise {
+        (Ad = "") değil ise {
+            Takma: Ad >> JSON'daki yazı.
+            Veri: "{\"nick\":" + Takma + "}". // @wire
+            Kişi Yanıtı: Adres, Anahtar, "/!api/user/info", Veri >> hesap isteği. // @wire
+            Kişi Yanıtı₁ = 200 ise {
+                Kök: Kişi Yanıtı₂ >> JSON'daki ayrıştır.
+                İşlem: Kök, 0 >> toplu sonuç.
+                (İşlem >> başarılı sonuç mu) = 1 ise {
+                    Kişi: İşlem, "data" >> JSON'daki alan. // @wire
+                    Kimlik: Kişi, "id", 0 >> tam alan. // @wire
+                    (Kimlik = 0) değil ise {
+                        İstek: "{\"user_id\":" + (Kimlik >> Metin'deki tamı yaz) + "}". // @wire
+                        Yanıt: Adres, Anahtar, "/!api/friend/add", İstek >> hesap isteği. // @wire
+                        Yanıt₁ = 200 ise {
+                            Yanıt Kökü: Yanıt₂ >> JSON'daki ayrıştır.
+                            Sonuç: Yanıt Kökü, 0 >> toplu sonuç.
+                            Son: Sonuç >> başarılı sonuç mu.
+                            Sonuç >> sonuç kapat.
+                            Yanıt Kökü >> JSON'daki kapat.
+                        }
+                    }
+                    Kişi >> JSON'daki kapat.
+                }
+                İşlem >> sonuç kapat.
+                Kök >> JSON'daki kapat.
+            }
+        }
+    }
+    Son = 1 ise {
+        "İşlem Girdisi" >> alanı temizle.
+        "kart durumu", "Arkadaş isteği işlendi." >> özel yaz.
+    }
+    Son = 0 ise { "kart durumu", "Arkadaş isteği gönderilemedi." >> özel yaz. }
 }
 
 Fiil oluştur oluşturma isteğini gönder: {
@@ -139,6 +187,11 @@ Fiil oluştur oluşturma isteğini gönder: {
         kapat.
         Metin Girişi oluştur İşlem Girdisi: {
             "İşlem bilgisi" >> metin.
+            Fiil oluştur gönder: {
+                Eylem: "oluşturma eylemi" >> özel oku.
+                Eylem = "arkadaş" ise { arkadaş isteği gönder. }
+                (Eylem = "arkadaş") değil ise { oluşturma isteğini gönder. }
+            }
         }
         Metin Girişi oluştur Sunucu Açıklaması: {
             "Açıklama (isteğe bağlı)" >> metin.
@@ -147,7 +200,11 @@ Fiil oluştur oluşturma isteğini gönder: {
         Düğme oluştur İşlemi Onayla: {
             "Devam Et" >> metin.
             Birincil >> rol.
-            Fiil oluştur tıkla: { oluşturma isteğini gönder. }
+            Fiil oluştur tıkla: {
+                Eylem: "oluşturma eylemi" >> özel oku.
+                Eylem = "arkadaş" ise { arkadaş isteği gönder. }
+                (Eylem = "arkadaş") değil ise { oluşturma isteğini gönder. }
+            }
         }
     }
 
@@ -156,5 +213,6 @@ Fiil oluştur oluşturma isteğini gönder: {
     Eylem: "oluşturma eylemi" >> özel oku.
     Eylem = "sunucu" ise { "Sunucu adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
     Eylem = "sohbet" ise { "Kullanıcı adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
+    Eylem = "arkadaş" ise { "Arkadaş eklenecek kullanıcı adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
     Eylem = "davet" ise { "Topluyo davet bağlantısı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
 }

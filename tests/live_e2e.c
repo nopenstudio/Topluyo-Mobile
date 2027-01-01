@@ -354,6 +354,14 @@ int main(int argc, char **argv)
     CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Profil güncellendi."));
     puts("PASS_PROFILE_EDIT_USES_VERIFIED_V210_FORM");
 
+    topluyo_host_set_kv(&host, "oluşturma eylemi", "arkadaş");
+    topluyo_host_set_kv(&host, "ekran isteği", "oluştur");
+    click(doc, "Canlı");
+    enter_text(doc, "Arkadaş eklenecek kullanıcı adı", "aylin");
+    CHECK(nui_document_input(doc, &(nui_input){.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER}) == NUI_OK);
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Arkadaş isteği işlendi."));
+    puts("PASS_FRIEND_FORM_ENTER_RESOLVES_NUMERIC_USER_ID");
+
     nui_document_close(doc);
     topluyo_host_destroy(&host);
     return 0;

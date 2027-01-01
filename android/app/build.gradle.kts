@@ -16,8 +16,8 @@ android {
         applicationId = "studio.nopen.topluyo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-alpha"
+        versionCode = 3
+        versionName = "3.0"
 
         if (nativeToolchainReady) {
             ndk { abiFilters += setOf("arm64-v8a", "x86_64") }

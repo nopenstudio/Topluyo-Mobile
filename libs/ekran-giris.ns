@@ -5,7 +5,7 @@ Fiil oluştur önizlemeyi başlat: {
     "canlı mod", "0" >> özel yaz.
     "giriş aşaması", "" >> özel yaz.
     "önizleme kanal", "" >> özel yaz.
-    "Canlı Olay Düğmesi" >> alanı kapat.
+    "Canlı Olay Düğmesi" >> alanı aç.
 }
 
 Fiil oluştur anahtarla giriş: {

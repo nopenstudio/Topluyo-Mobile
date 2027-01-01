@@ -5,17 +5,18 @@ kat "bildirim".
 Fiil oluştur keşfi göster: {
     "Keşif Afişi" >> alanı aç.
     "Sunucu Arama" >> alanı aç.
+    "Ekran İçeriği", "Tümü" >> satır ekle.
     Canlı: canlı mod mu.
     Canlı = 1 ise {
         "Ekran İçeriği", "keşfet" >> canlı satırları yükle.
     }
     Canlı = 0 ise {
-        "Ekran İçeriği", "Tümü" >> satır ekle.
         "Ekran İçeriği", "Nopen Community · 42 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Turkish Developers · 64 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Siber Güvenlik · 27 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Oyun Kulübü · 310 çevrimiçi" >> satır ekle.
         "Ekran İçeriği", "Destek · 18 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Tasarım Atölyesi · 12 çevrimiçi" >> satır ekle.
     }
 }
 

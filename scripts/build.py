@@ -240,7 +240,7 @@ def build():
                                        *screen_modules) for part in ("--reference", path)],
                    "--native-manifest", tree_manifest, "--native-manifest", android_manifest,
                    *native_sdk(router_source, required=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin")),
-                   *android_imports,
+                   *android_imports, *ui_imports,
                    *[part for name, module in actions for part in ("--import", name, module, name)],
                    "--export", "sayfayı çiz")
     screen_modules.append(router)

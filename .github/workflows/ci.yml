@@ -172,7 +172,7 @@ jobs:
           printf 'APK_HISTORY=0\n'
       - uses: actions/upload-artifact@v4
         with:
-          name: Topluyo-v0.2.0-debug.apk
+          name: Topluyo-v3.0-debug.apk
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/app-debug.apk.sha256
@@ -197,7 +197,8 @@ jobs:
           notes="Topluyo Mobile ${tag} — Açık kaynak (Apache-2.0) bağımsız Vulkan NopenUI Android APK.
           - Çift ABI (arm64-v8a + x86_64) 16 KiB ELF + ZIP hizalı
           - Gömülü Topluyo.app + modüler .nbl kitaplıkları (haricî Runtime/dosya seçici gerektirmez)
-          - Canlı /!apis + /!direct Vulkan arayüz bağlantısı, Android 14+ ForegroundService, 0 FPS uyku, açık kaynak Turbo tema motoru"
+          - Keşfet ve alt sekmelerin dokunma alanları, Türkçe Enter/IME araması ve görünür menü eylemleri
+          - Bellekte gezinme durumu, ilk çizimden sonra veri yükleme ve boşta 0 FPS Vulkan çizimi"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$stage/Topluyo-v${ver}-debug.apk" "$stage/SHA256SUMS.txt" --clobber
           else

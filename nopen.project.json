@@ -11,7 +11,7 @@
     "android:bildirim",
     "os:ag"
   ],
-  "version": "0.2.0-alpha",
+  "version": "3.0.0",
   "assetsDir": "assets",
   "dependencies": [
     "build/arayüz.nbl",
