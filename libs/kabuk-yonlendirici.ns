@@ -1,0 +1,17 @@
+kat "bildirim".
+
+Fiil oluştur sayfayı çiz: Yazı Sayfa Adı {
+    Sayfa: "" + Sayfa Adı.
+    "aktif ekran", Sayfa >> özel yaz.
+    ekranı sıfırla.
+    Sayfa = "sunucular" ise { sunucuları göster. }
+    Sayfa = "sunucum" ise { sunucumu göster. }
+    Sayfa = "kanallar" ise { kanalları göster. }
+    Sayfa = "dm" ise { mesajları göster. }
+    Sayfa = "arkadaşlar" ise { arkadaşları göster. }
+    Sayfa = "oluştur" ise { oluşturmayı göster. }
+    Sayfa = "keşfet" ise { keşfi göster. }
+    Sayfa = "profil" ise { profili göster. }
+    Sayfa = "temalar" ise { temaları göster. }
+    Sayfa = "sohbet" ise { sohbeti göster. }
+}

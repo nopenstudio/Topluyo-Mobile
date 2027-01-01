@@ -1,0 +1,98 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur sohbeti göster: {
+    "Alt Menü" >> alanı kapat.
+    "Sohbet İşlemleri" >> alanı aç.
+    "Kanallara Dön" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        ("sohbet türü" >> özel oku) = "dm" ise {
+            Kişi: "aktif kişi adı" >> özel oku.
+            "Ekran İçeriği", "@ " + Kişi + " · Doğrudan mesaj" >> satır ekle.
+        }
+        (("sohbet türü" >> özel oku) = "dm") değil ise {
+            Kanal: "aktif kanal adı" >> özel oku.
+            Sunucu: "aktif sunucu adı" >> özel oku.
+            "Ekran İçeriği", "# " + Kanal + " · " + Sunucu >> satır ekle.
+        }
+        "Ekran İçeriği", "sohbet" >> canlı satırları yükle.
+    }
+    Canlı = 0 ise {
+        Önizleme Kanalı: "önizleme kanal" >> özel oku.
+        Önizleme Kanalı = "" ise { Önizleme Kanalı: "geliştirme". }
+        "Ekran İçeriği", "# " + Önizleme Kanalı + " · Nopen Community · 42 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Sesli Sohbet · 4 kişi" >> satır ekle.
+        "Ekran İçeriği", "Nopen Kurucusu · Yeni mobil istemci tasarımını sadeleştirdik." >> satır ekle.
+        "Ekran İçeriği", "Mert · Okunabilirlik çok daha rahat. İlk test mesajı:" >> satır ekle.
+        "Ekran İçeriği", "Kod örneği" >> satır ekle.
+        "Ekran İçeriği", "NopenBot · Bağlantı aktif." >> satır ekle.
+        "Ekran İçeriği", "Zeynep · Anlık bildirim de geliyorsa :)" >> satır ekle.
+    }
+}
+
+Fiil oluştur ileti gönder: {
+    İleti: "İleti Kutusu" >> yazı al.
+    (İleti = "") değil ise {
+        Canlı: canlı mod mu.
+        Canlı = 1 ise {
+            Gönderildi: İleti >> canlı ileti gönder.
+            Gönderildi = 1 ise {
+                Takma: "kullanıcı takma" >> özel oku.
+                Takma = "" ise { Takma: "Ben". }
+                "Ekran İçeriği", Takma + " · " + İleti >> satır ekle.
+                "İleti Kutusu" >> alanı temizle.
+            }
+            Gönderildi = 0 ise {
+                "Ekran İçeriği", "İleti gönderilemedi · Bağlantıyı kontrol edin." >> satır ekle.
+            }
+        }
+        Canlı = 0 ise {
+            "Ekran İçeriği", "Deniz · " + İleti >> satır ekle.
+            "İleti Kutusu" >> alanı temizle.
+        }
+    }
+}
+
+// @arayüz
+    Düğme oluştur Kanallara Dön: {
+        "<" >> metin.
+        Sol Üst Köşe >> sabitle.
+        kapat.
+        İkincil >> rol.
+        52 >> genişlet.
+        Fiil oluştur tıkla: {
+            Geri: "sohbet dönüşü" >> özel oku.
+            Geri = "" ise { Geri: "sunucum". }
+            Geri >> sayfayı çiz.
+        }
+    }
+    Metin oluştur Ek Bilgisi: {
+        "Bu kanalda dosya ekleme kullanılamıyor." >> metin.
+        kapat.
+    }
+
+    Satır oluştur Sohbet İşlemleri: {
+        42 >> yükselt.
+        6 >> boşluk.
+        Alt Orta >> sabitle.
+        kapat.
+        Düğme oluştur Ekleme: {
+            "+" >> metin.
+            İkincil >> rol.
+            44 >> genişlet.
+            Fiil oluştur tıkla: { "Ek Bilgisi" >> alanı aç. }
+        }
+        Metin Girişi oluştur İleti Kutusu: {
+            "İleti yaz…" >> metin.
+            242 >> genişlet.
+            Fiil oluştur gönder: { ileti gönder. }
+        }
+        Düğme oluştur Gönderme: {
+            "Gönder" >> metin.
+            Birincil >> rol.
+            86 >> genişlet.
+            Fiil oluştur tıkla: { ileti gönder. }
+        }
+    }

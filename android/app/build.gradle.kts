@@ -16,8 +16,8 @@ android {
         applicationId = "studio.nopen.topluyo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = 2
+        versionName = "0.2.0-alpha"
 
         if (nativeToolchainReady) {
             ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
@@ -58,19 +58,12 @@ kotlin {
     jvmToolchain(17)
 }
 
-val stageTopluyoBundle by tasks.registering(Copy::class) {
+val stageTopluyoBundle by tasks.registering(Sync::class) {
     val buildDirRoot = rootProject.file("../build")
     from(buildDirRoot) {
-        include(
-            "Topluyo.app",
-            "arayüz.nbl",
-            "bildirim.nbl",
-            "tema-motoru.nbl",
-            "topluyo-ileti.nbl",
-            "topluyo-istemci.nbl",
-            "topluyo-canlı.nbl",
-            "topluyo-önizleme.nbl",
-        )
+        val manifest = buildDirRoot.resolve("topluyo-libraries.txt")
+        include("Topluyo.app", "topluyo-libraries.txt")
+        if (manifest.isFile) include(manifest.readLines().filter(String::isNotBlank))
     }
     into(layout.buildDirectory.dir("generated/topluyo-assets/topluyo"))
 }

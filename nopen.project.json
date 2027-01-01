@@ -1,9 +1,34 @@
 {
+  "schemaVersion": 1,
   "name": "Topluyo",
-  "lang": "NopenScript v2",
   "strict": true,
   "entry": "src/main.ns",
   "libsDir": "libs",
   "outDir": "build",
-  "policies": ["ne:ekran", "android:arkaplan", "android:bildirim", "os:ag"]
+  "policies": [
+    "ne:ekran",
+    "android:arkaplan",
+    "android:bildirim",
+    "os:ag"
+  ],
+  "version": "0.2.0-alpha",
+  "assetsDir": "assets",
+  "dependencies": [
+    "build/arayüz.nbl",
+    "build/bildirim.nbl",
+    "build/tema-motoru.nbl",
+    "build/topluyo-ileti.nbl",
+    "build/topluyo-istemci.nbl",
+    "build/topluyo-canlı.nbl",
+    "build/ekran-dm.nbl",
+    "build/ekran-giris.nbl",
+    "build/ekran-kesfet.nbl",
+    "build/ekran-olustur.nbl",
+    "build/ekran-profil.nbl",
+    "build/ekran-sohbet.nbl",
+    "build/ekran-sunucular.nbl",
+    "build/ekran-sunucum.nbl",
+    "build/kabuk-gezinme.nbl",
+    "build/kabuk-yonlendirici.nbl"
+  ]
 }

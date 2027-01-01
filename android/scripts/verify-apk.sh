@@ -10,7 +10,9 @@ certificate="$("$tools/apksigner" verify --print-certs "$apk" | awk -F ': ' '/ce
 printf 'APK_CERT_SHA256 %s %s\n' "$apk" "$certificate"
 
 python3 - "$apk" <<'PY'
+import json
 import struct
+from pathlib import Path
 import sys
 from zipfile import ZipFile
 
@@ -20,16 +22,14 @@ with ZipFile(path, metadata_encoding="utf-8") as apk:
     for abi in ("arm64-v8a", "x86_64"):
         assert f"lib/{abi}/libnopen_runtime.so" in entries, f"missing {abi} runtime"
         assert f"lib/{abi}/libtopluyo_jni.so" in entries, f"missing {abi} topluyo_jni"
-    required_assets = (
-        "assets/topluyo/Topluyo.app",
-        "assets/topluyo/arayüz.nbl",
-        "assets/topluyo/bildirim.nbl",
-        "assets/topluyo/tema-motoru.nbl",
-        "assets/topluyo/topluyo-ileti.nbl",
-        "assets/topluyo/topluyo-istemci.nbl",
-        "assets/topluyo/topluyo-canlı.nbl",
-        "assets/topluyo/topluyo-önizleme.nbl",
-    )
+    prefix = "assets/topluyo/"
+    bundled = apk.read(prefix + "topluyo-libraries.txt").decode("utf-8").splitlines()
+    manifest = json.loads(Path("../nopen.project.json").read_text())
+    expected = {Path(path).name for path in manifest["dependencies"]}
+    assert set(bundled) == expected and len(bundled) == len(expected)
+    assert {name.removeprefix(prefix) for name in apk.namelist()
+            if name.startswith(prefix) and name.endswith(".nbl")} == expected
+    required_assets = [prefix + name for name in ["Topluyo.app", "topluyo-libraries.txt", *bundled]]
     for asset in required_assets:
         assert apk.getinfo(asset).file_size > 0, f"missing or empty {asset}"
     print(f"APK_BUNDLE PASS assets={len(required_assets)}")

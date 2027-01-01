@@ -1,12 +1,33 @@
 # Topluyo normal kullanıcı protokolü
 
+## Android oturum açma
+
+Giriş, boş `data` nesnesiyle yapılan tek `/!api/user/info` işlemini kullanır.
+V210, Bearer anahtarını süresi dolmamış oturumlarla karşılaştırır ve kimliği
+doğrulanmadığında aynı toplu REST zarfının içinde hata dönebilir. Başarı için
+dış zarfın ve ilk işlemin başarısı ile sıfırdan büyük kullanıcı kimliği aranır.
+[main.go:8883–8907](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L8883-L8907) · [main.go:9577–9603](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9577-L9603)
+
+Önceki giriş, kimlik doğrulaması ile bütün ilk ekran verilerini tek Vulkan
+belge olayında işliyordu. Geçerli oturum senaryosunda C11 testinde
+`E_TIMEOUT` yeniden üretildi. Android dokunma köprüsü bu hatayı kullanıcıya
+iletmiyordu. Kimlik doğrulaması, başlangıç verileri, kanallar ve geçmiş ayrı
+belge olaylarına ayrıldı. Android ağ ve Vulkan belge çağrıları ayrılmış iş
+parçacığında yürütülür. Giriş şeridi güvenli yerel durum metinlerini gösterir
+ve sunucunun ham hata metni kullanıcıya veya loga aktarılmaz.
+
+Keşfet kartındaki `Katıl` eylemi, `group/popular` yanıtında bulunan
+topluluğun sayısal `group_id` değeriyle `/!api/group/join` çağrısını yapar.
+Sunucu, topluluğun ayarına göre doğrudan üyelik veya bekleyen katılım isteği
+oluşturabilir. [main.go:1407–1413](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L1407-L1413) · [main.go:4319–4369](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L4319-L4369)
+
 İncelenen kaynaklar `kodluyo/TOPLUYO_v210` (`1b4f3a390775094c24f6139d7bd3440c0d58f230554be7d36f1548a183241dad` checkout) ve `nopenstudio/topluyo-ns` (`833bfefa51a3d9d91f0ee240f1989fba0bab0bb6`). Bu belge kaynak protokolünü tarif eder. Canlı oturum doğrulaması ayrı bir testtir.
 
 ## Oturum ve toplu REST
 
 - Birinci taraf istemcisi REST ve WebSocket adreslerini sayfanın HTTPS kökeninden türetir. `topluyo-ns` aynı hizmetin `https://topluyo.com/!apis` adresini kullanır. İstemci `POST /!apis` isteğine `Authorization: Bearer [GIZLI]` ve `Content-Type: application/json` ekleyebilir. Sunucu ayrıca `TopluyoACCESS` çerezini tanır. Kimliği doğrulanmış oturumun süresi veritabanından denetlenir. [sites/app.topluyo.com/backend/public/_end-points.json:1–10](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/app.topluyo.com/backend/public/_end-points.json#L1-L10) · [sites/apis.topluyo.com/Build/main.go:8875–8928](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L8875-L8928) · [docs/PROTOCOL.md:23–55](https://github.com/nopenstudio/topluyo-ns/blob/833bfefa51a3d9d91f0ee240f1989fba0bab0bb6/docs/PROTOCOL.md#L23-L55)
 - Anahtarla giriş, parametresiz `/!api/user/info` isteğinin başarılı ve pozitif kullanıcı kimliği içeren sonucuyla doğrulanır. E-posta akışında `/!api/user/login` alanları `email` ve `pass`; başarı verisi oturum anahtarıdır. Web formunun kullandığı `/!api/user/auth`, e-posta kayıtlı değilse kayıt akışına geçer. [sites/apis.topluyo.com/Build/main.go:9577–9603](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9577-L9603) · [sites/apis.topluyo.com/Build/main.go:9625–9653](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9625-L9653) · [sites/apis.topluyo.com/Build/main.go:9483–9491](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9483-L9491)
-- Gövde sıralı bir JSON dizisidir. Her öğede `api` ve `data` vardır. Dış yanıtın `data` alanı istek sırasındaki sonuçları içerir. Her işlem sonucunda `status` (`success` veya `error`), `data` ve `message` bulunur. Hem dış zarf hem de işlem sonucu kontrol edilir. [sites/app.topluyo.com/frontend/rendex/App.js:45–75](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/app.topluyo.com/frontend/rendex/App.js#L45-L75) · [sites/apis.topluyo.com/Build/main.go:1328–1350](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L1328-L1350) · [sites/apis.topluyo.com/Build/main.go:10976–11004](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L10976-L11004)
+- İstek gövdesi sıralı bir JSON dizisidir. Her öğede `api` ve `data` vardır. V210, yanıtın `data` alanını `map[int]Response` olarak üretir. JSON nesnesindeki `"0"`, `"1"` gibi metin anahtarları istek dizinleridir. Her işlem sonucunda `status` (`success` veya `error`), `data` ve `message` bulunur. Dış zarfın ve işlemin durumları HTTP 200 gelse bile ayrı denetlenir. Giriş hata şeridi ham sunucu metnini göstermez. [sites/app.topluyo.com/frontend/rendex/App.js:45–75](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/app.topluyo.com/frontend/rendex/App.js#L45-L75) · [sites/apis.topluyo.com/Build/main.go:1328–1350](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L1328-L1350) · [sites/apis.topluyo.com/Build/main.go:1624–1630](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L1624-L1630)
 
 | İşlem | `api` | `data` ve kaynak |
 | --- | --- | --- |
@@ -43,3 +64,11 @@
 | Ücretli tema hakkı ve imzalı tema paketi indirme API'si | Sağlayıcı yapılandırılana kadar ücretli temalar kilitli. |
 | Tek WebSocket ile her kanaldan kullanıcıya hedefli gönderi bildirimi | V210 kanal yayınları konuma göre hedeflenir. |
 | Android Doze için yerel mobil push teslim sözleşmesi | V210'da Web Push uçları ayrı bir akıştır. Android'in derin Doze sırasında ağ erişimi kısıtlanır. |
+
+## 005 normal kullanıcı işlemleri
+
+- E-posta ve parola, JSON nesnesi `{"email": "…", "pass": "…"}` ile doğrudan HTTPS `POST /!api/user/login` isteğine gider. Başarılı yanıtın `data` alanı oturum anahtarıdır. İstemci anahtarı `/!api/user/info` ile doğrular. [main.go:1192](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L1192) · [main.go:9625](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9625)
+- `/!api/group/list` üyelikleri döndürür. Sahiplik yalnızca kayıttaki `owner_id` ile doğrulanan hesap kimliği eşleştiğinde gösterilir. `/!api/channel/list` için `group_id` JSON sayısıdır ve kanalın görünen adı `title` alanıdır. [main.go:3663](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L3663) · [main.go:2148](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L2148) · [main.go:2495](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L2495)
+- `/!api/message/list/user` özetinde `user_id`, `user_nick`, `user_image` ve `message_text` bulunur. İki kişilik geçmiş `/!api/message/get/user`, gönderim `/!api/message/send` ile çalışır. Her ikisinde de `user_id` sayıdır. Arkadaş sayacı, `/!api/user/friends` sonuçlarında `accept=1` kayıtlarını kullanır. [main.go:6273](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L6273) · [main.go:6479](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L6479) · [main.go:6521](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L6521) · [main.go:9041](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9041)
+- Sunucu oluşturma `/!api/group/add` üzerinden `name` ve `description` alanlarını gönderir. Davet bağlantısının ilk yol parçası `/!api/group/join` isteğinde `group_nick` olarak kullanılır. Kullanıcı adı ile DM başlatma `/!api/user/info` isteğinde `nick` gönderir. Profil düzenleme `/!api/user/set/profile` üzerinden çalışır. [main.go:4236](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L4236) · [main.go:8855](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L8855) · [main.go:9587](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L9587) · [main.go:10075](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/apis.topluyo.com/Build/main.go#L10075)
+- V210 `CDN::/` görsellerini aynı kökendeki `/!cdn/` yoluna açar. Android görsel yükleyicisi Topluyo HTTPS kökenleri için süre, boyut ve bellek sınırları uygular. İndirme başarısız olduğunda Vulkan vektörü görünür kalır. [image-not-found.js](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/app.topluyo.com/frontend/rendex/!/Image/image-not-found.js) · [_end-points.json:3](https://github.com/kodluyo/TOPLUYO_v210/blob/main/sites/app.topluyo.com/backend/public/_end-points.json#L3)

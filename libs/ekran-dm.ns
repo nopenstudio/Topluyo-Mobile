@@ -1,0 +1,65 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur mesajları göster: {
+    "Mesaj Anahtarı" >> alanı aç.
+    "Sunucu Arama" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        "Ekran İçeriği", "Hızlı Erişim" >> satır ekle.
+        "Ekran İçeriği", "Tümü" >> satır ekle.
+        "Ekran İçeriği", "mesajlar" >> canlı satırları yükle.
+    }
+    Canlı = 0 ise {
+        "Ekran İçeriği", "Hızlı Erişim" >> satır ekle.
+        "Ekran İçeriği", "Tümü  ·  Okunmamış (4)  ·  Sabitlenen" >> satır ekle.
+        "Ekran İçeriği", "Deniz · Yarınki planı konuştuk, onaylandı." >> satır ekle.
+        "Ekran İçeriği", "Mert · Android testi telefonumda açıldı!" >> satır ekle.
+        "Ekran İçeriği", "Zeynep · Yeni arayüz çok daha sakin olmuş" >> satır ekle.
+        "Ekran İçeriği", "Kerem · İncelemeyi birazdan bitiriyorum." >> satır ekle.
+        "Ekran İçeriği", "Selin · Akşam sesli odada buluşalım mı?" >> satır ekle.
+    }
+}
+
+Fiil oluştur arkadaşları göster: {
+    "Mesaj Anahtarı" >> alanı aç.
+    "Sunucu Arama" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        "Ekran İçeriği", "arkadaşlar" >> canlı satırları yükle.
+    }
+    Canlı = 0 ise {
+        "Ekran İçeriği", "Deniz · Çevrimiçi · Nopen Community" >> satır ekle.
+        "Ekran İçeriği", "Mert · Çevrimiçi · Geliştirme" >> satır ekle.
+        "Ekran İçeriği", "Zeynep · Çevrimiçi · Tasarım" >> satır ekle.
+    }
+}
+
+// @arayüz
+    Satır oluştur Mesaj Anahtarı: {
+        40 >> yükselt.
+        6 >> boşluk.
+        kapat.
+        Düğme oluştur Mesajlar Sekmesi: {
+            "Mesajlar" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "dm" >> sayfayı çiz.
+            }
+        }
+        Düğme oluştur Arkadaşlar Sekmesi: {
+            "Arkadaşlar (2)" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "arkadaşlar" >> sayfayı çiz.
+            }
+        }
+    }
+
+// @güncelleme
+(canlı mod mu = 1) ise {
+    Sayı: "arkadaş sayısı" >> özel oku.
+    Sayı = "" ise { Sayı: "0". }
+    ("Arkadaşlar (" + Sayı + ")") >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
+}

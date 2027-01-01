@@ -4,10 +4,13 @@
 #include "nopenui/document.h"
 #include "nopenui/modern.h"
 #include "nopenui/vulkan.h"
+#include "topluyo_cards.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <locale.h>
+#include <uchar.h>
 
 #define CHECK(cond) do { \
     if (!(cond)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); exit(1); } \
@@ -30,15 +33,29 @@ static void match(void *data, const nui_paint_item_v3 *paint)
         query->handle = paint->handle;
 }
 
-static nui_handle find(nui_document *document, const char *title)
+static nui_handle lookup(nui_document *document, const char *title)
 {
     struct search query = {title, 0};
     CHECK(nui_visit_v3(nui_document_ui(document), match, &query) == NUI_OK);
-    if (!query.handle) fprintf(stderr, "Missing control: %s\n", title);
-    CHECK(query.handle != 0);
     return query.handle;
 }
 
+static nui_handle find(nui_document *document, const char *title)
+{
+    nui_handle handle = lookup(document, title);
+    if (!handle) fprintf(stderr, "Missing control: %s\n", title);
+    CHECK(handle != 0);
+    return handle;
+}
+
+static enum topluyo_card_action card_action(nui_document *document, const char *title,
+                                           char value[NUI_ACCESS_LABEL_LIMIT + 1])
+{
+    nui_rect bounds;
+    CHECK(nui_bounds(nui_document_ui(document), find(document, title), &bounds) == NUI_OK);
+    return topluyo_card_tap(document, (bounds.x + bounds.width / 2) * SCALE,
+                           (bounds.y + bounds.height / 2) * SCALE, value);
+}
 static void click(nui_document *document, const char *title)
 {
     nui_context *ui = nui_document_ui(document);
@@ -65,10 +82,36 @@ static nui_document_package read_package(const char *path)
     return (nui_document_package){data, (size_t)length};
 }
 
+static void check_glyphs(FT_Face font, const char *text, uint32_t length)
+{
+    mbstate_t decoder = {0};
+    for (uint32_t offset = 0; offset < length;) {
+        char32_t codepoint = 0;
+        size_t bytes = mbrtoc32(&codepoint, text + offset, length - offset, &decoder);
+        CHECK(bytes > 0 && bytes <= length - offset);
+        CHECK(codepoint != 0x25af && codepoint != 0xfffd);
+        CHECK(FT_Get_Char_Index(font, codepoint) != 0);
+        offset += (uint32_t)bytes;
+    }
+}
+
+static void validate_text(void *context, const nui_paint_item_v3 *item)
+{
+    preview_canvas *canvas = context;
+    check_glyphs(canvas->face, item->base.item.text, item->base.item.text_bytes);
+    check_glyphs(canvas->face, item->placeholder, item->placeholder_bytes);
+    for (const char *const *forbidden = (const char *const[]){"%80 koyu perde", "[Katıl]", "[2]", NULL};
+         *forbidden; ++forbidden) {
+        const char *text = item->base.item.text;
+        if (text) CHECK(!strstr(text, *forbidden));
+    }
+}
+
 static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, nui_vk *vk,
                                     const char *out_dir, const char *name, uint64_t *clock_ms)
 {
     nui_context *ui = nui_document_ui(doc);
+    CHECK(nui_visit_v3(ui, validate_text, canvas) == NUI_OK);
     /* Settle any transition animations cleanly before idle measurement. */
     for (int settle = 0; settle < 20; settle++) {
         *clock_ms += 100;
@@ -115,27 +158,29 @@ static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, n
         idle_draws += nui_vk_draw_calls(vk);
     }
     CHECK(idle_draws == 0);
-    printf("PASS RENDER_1080x1920 screen=%s shapes=%u idle_350ms_draws=%u wake_ms=%u\n",
+    printf("PASS RENDER_1080x1920 screen=%s shapes=%u idle_350ms_draws=%u wake_ms=%u missing_glyphs=0\n",
            name, canvas->shape_count, idle_draws, wake_ms);
 }
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 11);
+    CHECK(argc > 4 && argc <= 68);
+    CHECK(setlocale(LC_CTYPE, "C.UTF-8") != NULL);
     const char *out_dir = argv[1];
     const char *font_path = argv[2];
     nui_document_package app = read_package(argv[3]);
-    nui_document_package libs[7];
-    for (int i = 0; i < 7; i++) libs[i] = read_package(argv[4 + i]);
+    const size_t library_count = (size_t)(argc - 4);
+    nui_document_package libs[64];
+    for (size_t i = 0; i < library_count; i++) libs[i] = read_package(argv[4 + i]);
 
     topluyo_host_state host = {0};
     nui_document *doc = NULL;
     char diag[512];
-    nui_status st = nui_document_open_hosted(app, libs, 7, topluyo_configure_host, &host,
+    nui_status st = nui_document_open_hosted(app, libs, library_count, topluyo_configure_host, &host,
                                              &doc, diag, sizeof(diag));
     if (st != NUI_OK) fprintf(stderr, "open failed: %s\n", diag);
     free((void *)app.bytes);
-    for (int i = 0; i < 7; i++) free((void *)libs[i].bytes);
+    for (size_t i = 0; i < library_count; i++) free((void *)libs[i].bytes);
     CHECK(st == NUI_OK);
 
     preview_canvas canvas = {0};
@@ -146,34 +191,92 @@ int main(int argc, char **argv)
 
     nui_vk *vk = NULL;
     CHECK(nui_vk_create_offscreen(VK_TRUE, &vk) == VK_SUCCESS);
-    printf("VULKAN_DEVICE %s\n", nui_vk_device(vk)->deviceName);
+    const VkPhysicalDeviceProperties *device = nui_vk_device(vk);
+    CHECK(device && device->deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU && strstr(device->deviceName, "llvmpipe"));
+    printf("VULKAN_DEVICE %s\n", device->deviceName);
 
     uint64_t clock_ms = 1000;
     click(doc, "Önizleme Modu");
+    topluyo_style_page(doc, "sunucular", true);
+    find(doc, "Nopen Community");
+    find(doc, "7");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-01-sunucular", &clock_ms);
 
+    click(doc, "Oluştur");
+    topluyo_style_page(doc, "oluştur", true);
+    find(doc, "Oluştur veya katıl");
+    find(doc, "Sunucu Oluştur");
+    find(doc, "Sohbet Başlat");
+    find(doc, "Davet Bağlantısıyla Katıl");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-07-olustur", &clock_ms);
+    click(doc, "Sunucu Oluştur");
+    find(doc, "Sunucu adı");
+    puts("PASS CREATE_NAVIGATION_HAS_ITS_OWN_SCREEN");
+
     click(doc, "DM");
+    topluyo_style_page(doc, "dm", true);
+    find(doc, "Okunmamış");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-02-dm", &clock_ms);
 
     click(doc, "Sunucular");
-    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "Sunucum");
+    topluyo_style_page(doc, "sunucum", true);
+    find(doc, "+%18");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-03-sunucum", &clock_ms);
+    char value[NUI_ACCESS_LABEL_LIMIT + 1] = {0};
+    CHECK(card_action(doc, "# duyurular", value) == TOPLUYO_ACTION_CHANNEL && !strcmp(value, "# duyurular"));
+    puts("PASS PREVIEW_CHANNEL_CARD_ACTION");
 
     click(doc, "Profil");
+    topluyo_style_page(doc, "profil", true);
+    find(doc, "Topluluk Lideri");
+    nui_rect appearance, profile_nav;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Görünüm ve Temalar"), &appearance) == NUI_OK);
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Profil"), &profile_nav) == NUI_OK);
+    CHECK(appearance.y + appearance.height < profile_nav.y);
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-04-profil", &clock_ms);
+    click(doc, "Görünüm ve Temalar");
+    find(doc, "Sakin Karbon · Ücretsiz · Aktif Tema");
+    puts("PASS_PROFILE_APPEARANCE_CONTROL_ABOVE_NAVIGATION");
 
     click(doc, "Keşfet");
+    topluyo_style_page(doc, "keşfet", true);
+    nui_rect discover_title, discover_search;
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Buluşma Noktası"), &discover_title) == NUI_OK);
+    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Topluluk keşfet..."), &discover_search) == NUI_OK);
+    CHECK(discover_title.y < discover_search.y);
+    find(doc, "Katıl");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-05-kesfet", &clock_ms);
+    CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_JOIN && *value);
+    puts("PASS DISCOVER_JOIN_CARD_ACTION");
 
     click(doc, "Sunucular");
-    click(doc, "Sunucularım   |   Sunucum");
+    click(doc, "Sunucum");
     click(doc, "# geliştirme · 42 çevrimiçi");
+    topluyo_style_page(doc, "sohbet", true);
+    find(doc, "kat");
+    find(doc, "\"Merhaba Topluyo!\"");
+    find(doc, ">>");
+    find(doc, "Kurucu");
+    find(doc, "Mert adlı kullanıcıya yanıt");
+    CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_VOICE_PREVIEW);
+    CHECK(!lookup(doc, "Oluştur +"));
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-06-sohbet", &clock_ms);
+
+    click(doc, "<");
+    topluyo_host_set_kv(&host, "canlı mod", "1");
+    topluyo_host_set_kv(&host, "başlangıç veri",
+        "{\"status\":\"success\",\"data\":{\"0\":{\"status\":\"success\",\"data\":["
+        "{\"id\":42,\"name\":\"Aynı Ad\",\"online\":2},{\"id\":43,\"name\":\"Aynı Ad\",\"online\":3}]}}}");
+    click(doc, "Sunucular");
+    topluyo_style_page(doc, "sunucular", false);
+    CHECK(card_action(doc, "Aynı Ad", value) == TOPLUYO_ACTION_SERVER && !strcmp(value, "id:43"));
+    puts("PASS_EQUAL_DISPLAY_NAMES_USE_DISTINCT_SERVER_IDS");
 
     nui_vk_destroy(vk);
     canvas_close(&canvas);
     nui_document_close(doc);
     topluyo_host_destroy(&host);
-    puts("PASS LAVAPIPE_6_SCREENS_1080x1920_AND_0FPS");
+    puts("PASS LAVAPIPE_7_SCREENS_1080x1920_AND_0FPS");
     return 0;
 }

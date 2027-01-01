@@ -26,7 +26,7 @@ def exports(*names):
     return [item for name in names for item in ("--export", name)]
 
 
-def native_sdk(source):
+def native_sdk(source, required=()):
     catalog = json.loads((SDK / "api4.editor.json").read_text())
     referenced = {
         ".".join(re.split(r"'(?:daki|deki|taki|teki) ", match))
@@ -39,13 +39,68 @@ def native_sdk(source):
     arguments = []
     for provider, verbs in catalog["providers"].items():
         used = [verb for verb in verbs if verb["alias"] in referenced]
-        if not used:
+        if not used and provider not in required:
             continue
         arguments.extend(("--native-manifest", str(SDK / f"{provider}.npm2")))
         for verb in used:
             arguments.extend(("--native-import", verb["alias"], provider, verb["symbol"]))
     return arguments
 
+
+TREE_VERBS = ("düğüm", "olay", "girdi", "ekle", "temizle", "yenile",
+              "adlı girdi", "adlı ekle", "adlı temizle")
+
+
+def document_library(manifest, verbs):
+    """Keep only the prototype verbs used by the app within the host verifier budget."""
+    source = (ENGINE / "ui/script/arayuz.ns").read_text()
+    app = (ROOT / "src/main.ns").read_text() + "".join(
+        path.read_text().partition("// @arayüz\n")[2]
+        for path in sorted((ROOT / "libs").glob("*.ns"))
+    )
+    used = {"eşle", "sahnele", "aç", "kapat"}
+    used.update(match.group(1) for match in re.finditer(r">> (?:bu'daki )?([a-zçğıöşü]+(?: [a-zçğıöşü]+)*)\.", app))
+    # Every method in the pinned Bileşen prototype has a four-space declaration
+    # and either a same-line closing brace or a four-space closing brace.
+    source = re.sub(
+        r"^    Fiil oluştur ([^:\n]+):[^\n]*(?<=})\n|"
+        r"^    Fiil oluştur ([^:\n]+):[^\n]*\n(?:^(?!    })[^\n]*\n)*^    }\n",
+        lambda match: match[0] if (match[1] or match[2]) in used else "",
+        source, flags=re.M,
+    )
+    # Layout properties are initialized before eşle. Topluyo handles interactive
+    # visibility through the named host call and only updates text from handlers.
+    flags = set(re.findall(r"^    (Yeni [^:\n]+): 0\.", source, re.M)) - {"Yeni Başlık"}
+    for name in sorted(flags, key=len, reverse=True):
+        source = re.sub(rf"{re.escape(name)}: [01]\.", "", source)
+        source = re.sub(rf"(?<![\w]){re.escape(name)}(?![\w])", "0", source)
+    defaults = {
+        "Görünüm": "0", "Ölçü": "0", "İçerik": "[]", "Satır Sayısı": "0",
+        "Alt Sınır": "0", "Üst Sınır": "100", "Adım": "1", "Devre Dışı": "0",
+        "Tema Seçimi": "0", "Odak İsteği": "0", "Kaydırma İsteği": "0",
+        "Kaydırma Konumu": "0",
+    }
+    prototype, models = source.split("\nBileşen oluştur Pencere:", 1)
+    for name, value in defaults.items():
+        prototype = re.sub(rf"^\s*{re.escape(name)}: [^\n]*\n", "\n", prototype, flags=re.M)
+        prototype = re.sub(rf"(?<![\w]){re.escape(name)}(?![\w])", value, prototype)
+    # Keep only the prototype kinds used in this scene.
+    models = "Bileşen oluştur Pencere:" + models
+    supported = ("Pencere", "Kart", "Düğme", "Metin", "Satır", "Izgara",
+                 "Kaydırılabilir Liste", "Metin Girişi", "Şifre Girişi")
+    source = prototype + "\n" + "\n".join(
+        line for line in models.splitlines() if any(
+            line.startswith(f"Bileşen oluştur {kind}:") for kind in supported
+        )
+    ) + "\n"
+    prepared = BUILD / "arayuz-topluyo.ns"
+    prepared.write_text(source)
+    output = BUILD / "arayüz.nbl"
+    compile_source(prepared, output, "--module", "arayüz", "--native-manifest", manifest,
+                   *[part for name in TREE_VERBS
+                     for part in ("--native-import", f"Köprü.{name}", "nopen.ui.tree", name)],
+                   *exports(*verbs))
+    return output
 
 def resolve_notification_library():
     configured = os.environ.get("NOPEN_ANDROID_NOTIFICATION_NBL")
@@ -97,8 +152,11 @@ def build():
                    "--import", "maskele", "topluyoileti", "maskele",
                    "--import", "komut", "topluyoileti", "komut",
                    "--import", "toplu istek", "topluyoileti", "toplu istek",
+                   "--import", "yazı alan", "topluyoileti", "yazı alan",
+                   "--import", "tam alan", "topluyoileti", "tam alan",
                    *exports("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat",
-                            "cihaz doğrula", "başlangıç bilgileri", "sunucu bilgileri", "kanal geçmişi",
+                            "cihaz doğrula", "parolayla anahtar al", "hesap isteği", "başlangıç bilgileri", "toplu sonuç", "başarılı sonuç mu", "sonuç kapat",
+                            "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi",
                             "kişi geçmişi", "kanal iletisi", "kişi iletisi", "canlı bağlan", "kanal izle",
                             "canlı kapat", "canlı bekle", "yeniden bağlanma süresi", "olay seç", "ilk olay mı"))
 
@@ -107,9 +165,9 @@ def build():
     compile_notification_router(notification_library, BUILD / "topluyo-bildirim.nbl",
                                 "--native-manifest", android_manifest)
 
-    library = ENGINE / "build/arayüz.nbl"
     tree_manifest = ENGINE / "build/nopen.ui.tree.npm2"
     library_verbs = ("olay seç", "yazı al", "satır ekle", "alanı temizle", "alanı aç", "alanı kapat")
+    library = document_library(tree_manifest, library_verbs)
     ui_imports = [part for name in library_verbs for part in ("--import", name, "arayüz", name)]
     android_verbs = ("bildirim gönder", "özel oku", "özel yaz")
     android_imports = [part for name in android_verbs for part in ("--import", name, "bildirim", name)]
@@ -118,10 +176,11 @@ def build():
     live_library = BUILD / "topluyo-canlı.nbl"
     wire_verbs = ("yazı alan", "tam alan", "dizi kuyruğu")
     client_verbs = ("sunucu adresi", "soket adresi", "oturum aç", "oturum kapat", "cihaz doğrula",
-                    "başlangıç bilgileri", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi",
+                    "başlangıç bilgileri", "toplu sonuç", "başarılı sonuç mu", "sonuç kapat",
+                    "topluluğa katıl", "sunucu bilgileri", "kanal geçmişi", "kanal iletisi", "kişi geçmişi", "kişi iletisi",
                     "canlı bağlan", "kanal izle", "canlı kapat", "canlı bekle", "olay seç")
-    live_exports = ("canlı mod mu", "canlı oturum kur", "canlı satırları yükle",
-                    "canlı ileti gönder", "canlı soketten çek")
+    live_exports = ("canlı mod mu", "canlı oturum kur", "başlangıcı sürdür", "canlı sahipliği yükle", "canlı satırları yükle",
+                    "canlı ileti gönder", "canlı topluluğa katıl", "canlı soketten çek")
     compile_source(live_source, live_library, "--module", "topluyocanlı",
                    "--reference", wire_library, "--reference", client_library,
                    "--reference", notification_library, "--reference", library,
@@ -136,33 +195,90 @@ def build():
                    "--import", "satır ekle", "arayüz", "satır ekle",
                    *exports(*live_exports))
 
-    screen_sources = sorted((ROOT / "src/ekranlar").glob("*.ns"))
-    if len(screen_sources) != 6:
-        raise SystemExit("Altı Topluyo ekran dosyası gerekli.")
-    preview = BUILD / "topluyo-önizleme.nbl"
-    preview_source = BUILD / "topluyo-önizleme.ns"
-    preview_source.write_text((ROOT / "libs/topluyo-önizleme.ns").read_text() + "\n" +
-                              "\n".join(path.read_text() for path in screen_sources))
-    preview_verbs = ("ekranı sıfırla", "ileti gönder", "sunucuları göster", "sunucumu göster",
-                     "mesajları göster", "arkadaşları göster", "sohbeti göster", "profili göster",
-                     "temaları göster", "keşfi göster")
-    compile_source(preview_source, preview, "--module", "topluyoönizleme",
-                   "--reference", library, "--reference", notification_library,
-                   "--reference", wire_library, "--reference", client_library, "--reference", live_library,
-                   "--native-manifest", tree_manifest,
-                   "--native-manifest", android_manifest,
-                   *[part for name in ("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin")
-                     for part in ("--native-manifest", SDK / f"{name}.npm2")],
-                   *ui_imports,
-                   "--import", "özel oku", "bildirim", "özel oku",
-                   "--import", "canlı mod mu", "topluyocanlı", "canlı mod mu",
-                   "--import", "canlı satırları yükle", "topluyocanlı", "canlı satırları yükle",
-                   "--import", "canlı ileti gönder", "topluyocanlı", "canlı ileti gönder",
-                   *exports(*preview_verbs))
+    screen_modules = []
+    actions = []
+    layouts = []
+    updates = []
+    for path in sorted((ROOT / "libs").glob("*.ns")):
+        if not path.stem.startswith(("kabuk-", "ekran-")) or path.stem == "kabuk-yonlendirici":
+            continue
+        source, _, layout = path.read_text().partition("// @arayüz\n")
+        layout, _, update = layout.partition("// @güncelleme\n")
+        if update:
+            updates.append(update)
+        module = path.stem.replace("-", "")
+        prepared_module = BUILD / path.name
+        prepared_module.write_text(source.rstrip() + "\n")
+        verbs = re.findall(r"^Fiil oluştur ([^:\n]+):", source, re.M)
+        output = BUILD / f"{path.stem}.nbl"
+        compile_source(prepared_module, output, "--module", module,
+                       "--reference", library, "--reference", notification_library,
+                       "--reference", wire_library, "--reference", client_library, "--reference", live_library,
+                       "--native-manifest", tree_manifest, "--native-manifest", android_manifest,
+                       *native_sdk(prepared_module,
+                                   required=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin")), *ui_imports, *android_imports,
+                       *[part for name in live_exports
+                         for part in ("--import", name, "topluyocanlı", name)],
+                       "--import", "sunucu adresi", "topluyoistemci", "sunucu adresi",
+                       "--import", "parolayla anahtar al", "topluyoistemci", "parolayla anahtar al",
+                       "--import", "hesap isteği", "topluyoistemci", "hesap isteği",
+                       "--import", "toplu sonuç", "topluyoistemci", "toplu sonuç",
+                       "--import", "başarılı sonuç mu", "topluyoistemci", "başarılı sonuç mu",
+                       "--import", "sonuç kapat", "topluyoistemci", "sonuç kapat",
+                       "--import", "tam alan", "topluyoileti", "tam alan",
+                       "--import", "yazı alan", "topluyoileti", "yazı alan",
+                       *exports(*verbs))
+        screen_modules.append(output)
+        actions.extend((name, module) for name in verbs)
+        if layout:
+            layouts.append((path.stem, layout))
 
+    router_source = ROOT / "libs/kabuk-yonlendirici.ns"
+    router = BUILD / "kabuk-yonlendirici.nbl"
+    compile_source(router_source, router, "--module", "kabukyonlendirici",
+                   *[part for path in (library, notification_library, wire_library, client_library, live_library,
+                                       *screen_modules) for part in ("--reference", path)],
+                   "--native-manifest", tree_manifest, "--native-manifest", android_manifest,
+                   *native_sdk(router_source, required=("os.ag", "os.bayt", "os.json", "os.koleksiyon", "os.metin")),
+                   *android_imports,
+                   *[part for name, module in actions for part in ("--import", name, module, name)],
+                   "--export", "sayfayı çiz")
+    screen_modules.append(router)
+    actions.append(("sayfayı çiz", "kabukyonlendirici"))
+
+    # The pinned document frontend emits one static scene. Its section definitions
+    # live with each module; the executable screen verbs are independently linked.
+    layout_order = {
+        "kabuk-gezinme": 0, "ekran-giris": 1, "ekran-sunucular": 2, "ekran-dm": 3,
+        "ekran-kesfet": 4, "ekran-sunucum": 5, "ekran-profil": 6, "ekran-sohbet": 7,
+        "ekran-olustur": 8,
+    }
+    # Anchor the search and the scrolling body after the navigation-specific headers.
+    composed_layouts = dict(layouts)
+    shell_layout = composed_layouts.pop("kabuk-gezinme")
+    brand, tail = shell_layout.split("    Metin Girişi oluştur Sunucu Arama:", 1)
+    search_and_body, nav = tail.split("    Izgara oluştur Alt Menü:", 1)
+    layout = brand + "".join(composed_layouts.pop(name) for name in
+                              ("ekran-giris", "ekran-sunucular", "ekran-dm", "ekran-kesfet"))
+    layout += composed_layouts.pop("ekran-olustur", "")
+    profile, _, profile_footer = composed_layouts.pop("ekran-profil").partition("    // @profil-altı\n")
+    layout += profile
+    composed_layouts["ekran-profil"] = profile_footer
+    layout += "    Metin Girişi oluştur Sunucu Arama:" + search_and_body
+    layout += "".join(section for name, section in sorted(composed_layouts.items(),
+                                                          key=lambda item: layout_order[item[0]]))
+    layout += "    Izgara oluştur Alt Menü:" + nav
+    entry = BUILD / "topluyo-scene.ns"
+    imports = "".join(f'kat "{path.stem.replace("-", "")}".\n' for path in screen_modules)
+    entry.write_text(imports + (ROOT / "src/main.ns").read_text().replace("    // @bileşenler", layout))
     prepared = BUILD / "topluyo-document.ns"
     run("dotnet", ENGINE / "build/document-compiler/NopenUI.Document.dll",
-        ENGINE / "ui/script/arayuz.ns", ROOT / "src/main.ns", prepared)
+        ENGINE / "ui/script/arayuz.ns", entry, prepared)
+    # Dynamic labels must be evaluated after the pinned frontend resets change
+    # flags for an event, and before it publishes native scene records.
+    scene = prepared.read_text()
+    position = scene.index("0, 0, \"Topluyo\" >> Topluyo'daki sahnele.")
+    prepared.write_text(scene[:position] + "\n".join(updates) + "\n" + scene[position:])
     tree = "nopen.ui.tree"
     arguments = [
         "--native-manifest", tree_manifest,
@@ -170,26 +286,34 @@ def build():
         *[part for name in ("os.ag", "os.bayt", "os.json", "os.kodlama", "os.koleksiyon", "os.metin")
           for part in ("--native-manifest", SDK / f"{name}.npm2")],
     ]
-    for symbol in ("düğüm", "olay", "girdi", "ekle", "temizle", "yenile",
-                   "adlı girdi", "adlı ekle", "adlı temizle"):
+    for symbol in TREE_VERBS:
         arguments.extend(("--native-import", f"Köprü.{symbol}", tree, symbol))
-    action_imports = [part for name in preview_verbs for part in ("--import", name, "topluyoönizleme", name)]
+    action_imports = [part for name, module in actions for part in ("--import", name, module, name)]
     compile_source(prepared, BUILD / "Topluyo.app",
                    "--reference", library, "--reference", notification_library,
                    "--reference", theme, "--reference", wire_library,
                    "--reference", client_library, "--reference", live_library,
-                   "--reference", preview,
+                   *[part for path in screen_modules for part in ("--reference", path)],
                    "--host-ref", "Ekran Yetkisi", "ne", "ekran", "1", "ne:ekran",
                    "--import", "varsayılan tema", "temamotoru", "varsayılan tema",
                    "--import", "turbo yetki kontrol", "temamotoru", "turbo yetki kontrol",
                    "--import", "canlı mod mu", "topluyocanlı", "canlı mod mu",
                    "--import", "canlı oturum kur", "topluyocanlı", "canlı oturum kur",
+                   "--import", "başlangıcı sürdür", "topluyocanlı", "başlangıcı sürdür",
+                   "--import", "canlı sahipliği yükle", "topluyocanlı", "canlı sahipliği yükle",
+                   "--import", "canlı topluluğa katıl", "topluyocanlı", "canlı topluluğa katıl",
                    "--import", "canlı soketten çek", "topluyocanlı", "canlı soketten çek",
                    "--import", "özel oku", "bildirim", "özel oku",
                    "--import", "özel yaz", "bildirim", "özel yaz",
                    *ui_imports, *action_imports, *arguments)
-    (BUILD / library.name).write_bytes(library.read_bytes())
     (BUILD / "bildirim.nbl").write_bytes(notification_library.read_bytes())
+    package_libraries = [library.name, "bildirim.nbl", theme.name, wire_library.name,
+                         client_library.name, live_library.name, *[path.name for path in screen_modules]]
+    manifest = json.loads((ROOT / "nopen.project.json").read_text())
+    expected = {f"build/{name}" for name in package_libraries}
+    if set(manifest["dependencies"]) != expected:
+        raise SystemExit("Proje bağımlılıkları ile uygulama kitaplıkları uyuşmuyor.")
+    (BUILD / "topluyo-libraries.txt").write_text("\n".join(package_libraries) + "\n")
 
 
 if __name__ == "__main__":

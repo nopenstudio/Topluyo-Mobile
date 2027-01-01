@@ -68,6 +68,7 @@ jobs:
         run: |
           python3 "$NOPEN_ENGINE_DIR/scripts/ns-style-check.py" "$PWD"
           python3 scripts/build.py
+          python3 scripts/test-manifest.py
       - name: Run navigation, protocol, live Vulkan E2E and Lavapipe 1080x1920 + 0 FPS suite
         run: |
           bash scripts/test-navigation.sh
@@ -79,13 +80,15 @@ jobs:
           name: Topluyo-bundle-and-screens
           path: |
             build/Topluyo.app
+            build/topluyo-libraries.txt
             build/arayüz.nbl
             build/bildirim.nbl
             build/tema-motoru.nbl
             build/topluyo-ileti.nbl
             build/topluyo-istemci.nbl
             build/topluyo-canlı.nbl
-            build/topluyo-önizleme.nbl
+            build/ekran-*.nbl
+            build/kabuk-*.nbl
             build/android-host/android_host_manifest.h
             build/screens/*.png
           if-no-files-found: error
@@ -169,7 +172,7 @@ jobs:
           printf 'APK_HISTORY=0\n'
       - uses: actions/upload-artifact@v4
         with:
-          name: Topluyo-v0.1.0-debug.apk
+          name: Topluyo-v0.2.0-debug.apk
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/app-debug.apk.sha256
@@ -193,7 +196,7 @@ jobs:
           )
           notes="Topluyo Mobile ${tag} — Açık kaynak (Apache-2.0) bağımsız Vulkan NopenUI Android APK.
           - Çift ABI (arm64-v8a + x86_64) 16 KiB ELF + ZIP hizalı
-          - Gömülü Topluyo.app + 7 .nbl kitaplığı (haricî Runtime/dosya seçici gerektirmez)
+          - Gömülü Topluyo.app + modüler .nbl kitaplıkları (haricî Runtime/dosya seçici gerektirmez)
           - Canlı /!apis + /!direct Vulkan arayüz bağlantısı, Android 14+ ForegroundService, 0 FPS uyku, açık kaynak Turbo tema motoru"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$stage/Topluyo-v${ver}-debug.apk" "$stage/SHA256SUMS.txt" --clobber

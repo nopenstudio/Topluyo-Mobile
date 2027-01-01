@@ -1,0 +1,87 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur ekranı sıfırla: {
+    "Giriş Ekranı" >> alanı kapat.
+    "Sunucu Anahtarı" >> alanı kapat.
+    "Mesaj Anahtarı" >> alanı kapat.
+    "Keşif Afişi" >> alanı kapat.
+    "Yapım İşlemleri" >> alanı kapat.
+    "Yapım Formu" >> alanı kapat.
+    "Sunucu Arama" >> alanı kapat.
+    "Kanal Geçişi" >> alanı kapat.
+    "Sunucu Oluşturma Çağrısı" >> alanı kapat.
+    "Temalara Git" >> alanı kapat.
+    "Profil Kimliği" >> alanı kapat.
+    "Profil Kimliği" >> alanı temizle.
+    "Profil Eylemleri" >> alanı kapat.
+    "Profil Düzenleme Formu" >> alanı kapat.
+    "Kilitli Tema" >> alanı kapat.
+    "Sohbet İşlemleri" >> alanı kapat.
+    "Kanallara Dön" >> alanı kapat.
+    "Ek Bilgisi" >> alanı kapat.
+    "Ekran İçeriği" >> alanı aç.
+    "Alt Menü" >> alanı aç.
+    "Ekran İçeriği" >> alanı temizle.
+}
+
+// @arayüz
+    Metin oluştur Marka Adı: {
+        "Topluyo" >> metin.
+        "smile" >> ikon.
+        15987958 >> renk.
+    }
+
+    Metin Girişi oluştur Sunucu Arama: {
+        "Sunucu ara..." >> metin.
+        kapat.
+    }
+
+    Kaydırılabilir Liste oluştur Ekran İçeriği: {
+        494 >> yükselt.
+        kapat.
+    }
+
+    Izgara oluştur Alt Menü: {
+        5 >> sütun.
+        58 >> yükselt.
+        4 >> boşluk.
+        Alt Orta >> sabitle.
+        kapat.
+        Düğme oluştur Sunucu Sekmesi: {
+            "Sunucular" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "sunucular" >> sayfayı çiz.
+            }
+        }
+        Düğme oluştur Mesaj Sekmesi: {
+            "DM" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "dm" >> sayfayı çiz.
+            }
+        }
+        Düğme oluştur Oluşturma: {
+            "Oluştur +" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "oluştur" >> sayfayı çiz.
+            }
+        }
+        Düğme oluştur Keşif Sekmesi: {
+            "Keşfet" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "keşfet" >> sayfayı çiz.
+            }
+        }
+        Düğme oluştur Profil Sekmesi: {
+            "Profil" >> metin.
+            İkincil >> rol.
+            Fiil oluştur tıkla: {
+                "profil" >> sayfayı çiz.
+            }
+        }
+    }

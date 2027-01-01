@@ -1,0 +1,70 @@
+kat "arayüz".
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur sunucumu göster: {
+    "Sunucu Anahtarı" >> alanı aç.
+    Canlı: canlı mod mu.
+    Canlı = 1 ise {
+        Kimlik: "sahip sunucu" >> özel oku.
+        Kimlik = "" ise {
+            "Ekran İçeriği", "Henüz bir sunucunuz yok" >> satır ekle.
+            "Sunucu Oluşturma Çağrısı" >> alanı aç.
+        }
+        (Kimlik = "") değil ise {
+            Ad: "sahip sunucu adı" >> özel oku.
+            Üye: "sahip üye sayısı" >> özel oku.
+            İstek: "sahip istek sayısı" >> özel oku.
+            "Ekran İçeriği", Ad + " · " + Üye + " üye · " + İstek + " istek" >> satır ekle.
+            Oda: "—".
+            Çevrimiçi: "—".
+            ("aktif sunucu" >> özel oku) = Kimlik ise {
+                Oda: "sunucu oda sayısı" >> özel oku.
+                Çevrimiçi: "sunucu çevrimiçi sayısı" >> özel oku.
+            }
+            "Ekran İçeriği", "Sunucu Ölçümleri · " + Üye + "|" + Çevrimiçi + "|" + Oda + "|" + İstek >> satır ekle.
+            "Ekran İçeriği", "Kanallar" >> satır ekle.
+            ("aktif sunucu" >> özel oku) = Kimlik ise {
+                "Ekran İçeriği", "kanallar" >> canlı satırları yükle.
+            }
+            (("aktif sunucu" >> özel oku) = Kimlik) değil ise {
+                "aktif sunucu", Kimlik >> özel yaz.
+                "aktif sunucu adı", Ad >> özel yaz.
+                "sunucu veri", "" >> özel yaz.
+                "giriş aşaması", "kanallar" >> özel yaz.
+                "başlangıç isteği", "1" >> özel yaz.
+            }
+            "Ekran İçeriği", "Üyeler" >> satır ekle.
+            "Ekran İçeriği", "Etkinlik (Son 24 Saat) · Henüz veri yok" >> satır ekle.
+            "Ekran İçeriği", "Sunucuyu Yönet  ·  Davet Bağlantısı" >> satır ekle.
+        }
+    }
+    Canlı = 0 ise {
+        "Kanal Geçişi" >> alanı aç.
+        "Ekran İçeriği", "Nopen Community · 1.248 üye · 42 çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "1.248 Üye  ·  42 Çevrimiçi  ·  7 Oda  ·  3 İstek" >> satır ekle.
+        "Ekran İçeriği", "Kanallar · # duyurular · # genel · Sesli Sohbet (4)" >> satır ekle.
+        "Ekran İçeriği", "Üyeler · +99   |   Moderasyon · 3 rapor" >> satır ekle.
+        "Ekran İçeriği", "Etkinlik (Son 24 Saat)" >> satır ekle.
+        "Ekran İçeriği", "Sunucuyu Yönet  ·  Davet Bağlantısı" >> satır ekle.
+    }
+}
+
+// @arayüz
+    Düğme oluştur Sunucu Oluşturma Çağrısı: {
+        "Sunucu Oluştur" >> metin.
+        Birincil >> rol.
+        kapat.
+        Fiil oluştur tıkla: { "oluştur" >> sayfayı çiz. }
+    }
+    Düğme oluştur Kanal Geçişi: {
+        "# geliştirme · 42 çevrimiçi" >> metin.
+        Hayalet >> rol.
+        Sağ Üst Köşe >> sabitle.
+        1 >> genişlet.
+        1 >> yükselt.
+        kapat.
+        Fiil oluştur tıkla: {
+            "sohbet" >> sayfayı çiz.
+        }
+    }

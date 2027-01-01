@@ -12,9 +12,38 @@ Fiil oluştur canlı mod mu: {
     Son tut.
 }
 
-Fiil oluştur canlı oturum kur: Yazı Anahtar {
-    Son: [0, "Oturum anahtarı boş olamaz"].
+Fiil oluştur canlı topluluğa katıl: Yazı Kimlik {
+    "katılacak sunucu", "" >> özel yaz.
+    Anahtar: "oturum anahtarı" >> özel oku.
+    Mesaj: "Hata: Topluluğa katılma isteği reddedildi.".
     (Anahtar = "") değil ise {
+        Sunucu: Kimlik >> Metin'deki sayıya çevir.
+        Adres: "api adresi" >> özel oku.
+        Adres = "" ise { Adres: sunucu adresi. }
+        Ağ Kolu: oturum aç.
+        Yanıt: Ağ Kolu, Adres, Anahtar, Sunucu >> topluluğa katıl.
+        Yanıt₁ = 200 ise {
+            (Yanıt₂, "{" >> Metin'deki başlar mı) = 1 ise {
+                Kök: Yanıt₂ >> JSON'daki ayrıştır.
+                (Kök >> başarılı sonuç mu) = 1 ise {
+                    İlk: Kök, 0 >> toplu sonuç.
+                    (İlk >> başarılı sonuç mu) = 1 ise {
+                        Mesaj: "Topluluğa katılma isteği kabul edildi.".
+                    }
+                    İlk >> sonuç kapat.
+                }
+                Kök >> JSON'daki kapat.
+            }
+        }
+        Ağ Kolu >> oturum kapat.
+    }
+    "kart durumu", Mesaj >> özel yaz.
+}
+
+Fiil oluştur canlı oturum kur: Yazı Anahtar {
+    Son: [0, "Hata: Oturum anahtarı boş." ].
+    (Anahtar = "") değil ise {
+        "giriş durumu", "Bağlanıyor..." >> özel yaz.
         Adres: "api adresi" >> özel oku.
         Adres = "" ise { Adres: sunucu adresi. }
         Ağ Kolu: oturum aç.
@@ -22,127 +51,226 @@ Fiil oluştur canlı oturum kur: Yazı Anahtar {
         Durum: Doğrulama₁.
         Gövde: Doğrulama₂.
         Durum = 200 ise {
+            "giriş durumu", "Sunucu yanıtı doğrulanıyor..." >> özel yaz.
             Kimlik: 0.
             Takma: "kullanıcı".
+            Hata: "Hata: Sunucu yanıtı eksik veya geçersiz. [GIZLI]".
             (Gövde = "") değil ise {
                 (Gövde, "{" >> Metin'deki başlar mı) = 1 ise {
                     Kök: Gövde >> JSON'daki ayrıştır.
-                    (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                        Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                        İlk: Sonuçlar₁.
-                        (İlk, "status" >> JSON'daki alan) = "success" ise { // @wire
-                            Veri: İlk, "data" >> JSON'daki alan. // @wire
-                            Kimlik: Veri, "id", 0 >> tam alan. // @wire
-                            Takma: Veri, "nick", "kullanıcı" >> yazı alan. // @wire
-                            Veri >> JSON'daki kapat.
+                    (Kök >> başarılı sonuç mu) = 1 ise {
+                        İlk: Kök, 0 >> toplu sonuç.
+                        (İlk = 0) değil ise {
+                            (İlk, "status", "" >> yazı alan) = "error" ise { // @wire
+                                Hata: "Hata: Sunucu oturum anahtarını doğrulamadı. [GIZLI]".
+                            }
                         }
-                        İlk >> JSON'daki kapat.
+                        (İlk >> başarılı sonuç mu) = 1 ise {
+                            Veri: İlk, "data", 0 >> tam alan. // @wire
+                            (Veri = 0) değil ise {
+                                Kimlik: Veri, "id", 0 >> tam alan. // @wire
+                                Takma: Veri, "nick", "kullanıcı" >> yazı alan. // @wire
+                                Veri >> JSON'daki kapat.
+                            }
+                        }
+                        İlk >> sonuç kapat.
+                    }
+                    (Kök, "status", "" >> yazı alan) = "error" ise { // @wire
+                        Hata: "Hata: Sunucu giriş isteğini reddetti. [GIZLI]".
                     }
                     Kök >> JSON'daki kapat.
                 }
             }
+            Doğrulandı: 0.
             (Kimlik = 0) değil ise {
-                "oturum anahtarı", Anahtar >> özel yaz.
+                Kimlik Yazı: Kimlik >> Metin'deki tamı yaz.
+                (Kimlik Yazı, "-" >> Metin'deki başlar mı) = 0 ise { Doğrulandı: 1. }
+            }
+            Doğrulandı = 1 ise {
+                Saklandı: "oturum anahtarı", Anahtar >> özel yaz.
+                Saklandı = 0 ise {
+                    Ağ Kolu >> oturum kapat.
+                    Son: [0, "Hata: Oturum güvenli biçimde kaydedilemedi." ].
+                    "giriş durumu", Son₂ >> özel yaz.
+                    Son tut.
+                }
                 "canlı mod", "1" >> özel yaz.
                 "kullanıcı kimlik", (Kimlik >> Metin'deki tamı yaz) >> özel yaz.
                 "kullanıcı takma", Takma >> özel yaz.
                 "bildirilen izler", "" >> özel yaz.
                 "okunmamış sayısı", "0" >> özel yaz.
 
-                Başlangıç: Ağ Kolu, Adres, Anahtar >> başlangıç bilgileri.
-                Başlangıç₁ = 200 ise {
-                    "başlangıç veri", Başlangıç₂ >> özel yaz.
-                    Sunucu Kimlik: 0.
-                    Sunucu Adı: "Aktif Sunucu".
-                    (Başlangıç₂, "{" >> Metin'deki başlar mı) = 1 ise {
-                        BKök: Başlangıç₂ >> JSON'daki ayrıştır.
-                        (BKök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                            BSonuç: BKök, "data" >> JSON'daki alan. // @wire
-                            BGrup: BSonuç₁.
-                            (BGrup, "status" >> JSON'daki alan) = "success" ise { // @wire
-                                GKuyruk: (BGrup, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
-                                ((GKuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
-                                    Gİlk: GKuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
-                                    Sunucu Kimlik: Gİlk, "id", 0 >> tam alan. // @wire
-                                    Sunucu Adı: Gİlk, "name", "Aktif Sunucu" >> yazı alan. // @wire
-                                    Gİlk >> JSON'daki kapat.
-                                    ((GKuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
-                                        {
-                                            GKalan: GKuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
-                                            GKalan >> JSON'daki kapat.
-                                            ((GKuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
-                                        }
-                                    }
-                                }
-                                GKuyruk >> Koleksiyon'daki kapat.
-                            }
-                            BSonuç₁ >> JSON'daki kapat.
-                            BSonuç₂ >> JSON'daki kapat.
-                            BSonuç₃ >> JSON'daki kapat.
-                            BSonuç₄ >> JSON'daki kapat.
-                            BSonuç₅ >> JSON'daki kapat.
-                        }
-                        BKök >> JSON'daki kapat.
-                    }
-                    (Sunucu Kimlik = 0) değil ise {
-                        "aktif sunucu", (Sunucu Kimlik >> Metin'deki tamı yaz) >> özel yaz.
-                        "aktif sunucu adı", Sunucu Adı >> özel yaz.
-                        Sunucu Cevap: Ağ Kolu, Adres, Anahtar, Sunucu Kimlik >> sunucu bilgileri.
-                        Sunucu Cevap₁ = 200 ise {
-                            "sunucu veri", Sunucu Cevap₂ >> özel yaz.
-                            Kanal Kimlik: 0.
-                            Kanal Adı: "geliştirme".
-                            (Sunucu Cevap₂, "{" >> Metin'deki başlar mı) = 1 ise {
-                                SKök: Sunucu Cevap₂ >> JSON'daki ayrıştır.
-                                (SKök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                                    SSonuç: SKök, "data" >> JSON'daki alan. // @wire
-                                    SKanal: SSonuç₁.
-                                    (SKanal, "status" >> JSON'daki alan) = "success" ise { // @wire
-                                        KKuyruk: (SKanal, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
-                                        ((KKuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
-                                            Kİlk: KKuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
-                                            Kanal Kimlik: Kİlk, "id", 0 >> tam alan. // @wire
-                                            Kanal Adı: Kİlk, "name", "geliştirme" >> yazı alan. // @wire
-                                            Kİlk >> JSON'daki kapat.
-                                            ((KKuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
-                                                {
-                                                    KKalan: KKuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
-                                                    KKalan >> JSON'daki kapat.
-                                                    ((KKuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
-                                                }
-                                            }
-                                        }
-                                        KKuyruk >> Koleksiyon'daki kapat.
-                                    }
-                                    SSonuç₁ >> JSON'daki kapat.
-                                    SSonuç₂ >> JSON'daki kapat.
-                                    SSonuç₃ >> JSON'daki kapat.
-                                }
-                                SKök >> JSON'daki kapat.
-                            }
-                            (Kanal Kimlik = 0) değil ise {
-                                "aktif kanal", (Kanal Kimlik >> Metin'deki tamı yaz) >> özel yaz.
-                                "aktif kanal adı", Kanal Adı >> özel yaz.
-                                Geçmiş: Ağ Kolu, Adres, Anahtar, Kanal Kimlik >> kanal geçmişi.
-                                Geçmiş₁ = 200 ise {
-                                    "kanal veri", Geçmiş₂ >> özel yaz.
-                                }
-                            }
-                        }
-                    }
-                }
+                "başlangıç veri", "" >> özel yaz.
+                "sunucu veri", "" >> özel yaz.
+                "kanal veri", "" >> özel yaz.
+                "sahip sunucu", "" >> özel yaz.
+                "sahip sunucu adı", "" >> özel yaz.
+                "sahip üye sayısı", "" >> özel yaz.
+                "sahip istek sayısı", "" >> özel yaz.
+                "arkadaş sayısı", "0" >> özel yaz.
+                "aktif kişi", "" >> özel yaz.
+                "sohbet türü", "" >> özel yaz.
+                "aktif sunucu", "" >> özel yaz.
+                "aktif sunucu adı", "" >> özel yaz.
+                "aktif kanal", "" >> özel yaz.
+                "aktif kanal adı", "" >> özel yaz.
+                "katılacak sunucu", "" >> özel yaz.
+                "giriş aşaması", "başlangıç" >> özel yaz.
                 Son: [1, Takma].
             }
-            Kimlik = 0 ise {
-                Son: [0, "Kullanıcı bilgisi doğrulanamadı"].
+            Doğrulandı = 0 ise {
+                Son: [0, Hata].
             }
         }
         (Durum = 200) değil ise {
-            Son: [0, "Oturum anahtarı reddedildi (" + (Durum >> Metin'deki tamı yaz) + ")"].
+            Durum = 0 ise { Son: [0, "Hata: Sunucudan HTTP yanıtı alınamadı. [GIZLI]"]. }
+            (Durum = 0) değil ise {
+                Son: [0, "Hata: HTTP " + (Durum >> Metin'deki tamı yaz) + ". [GIZLI]"].
+            }
         }
         Ağ Kolu >> oturum kapat.
     }
+    Son₁ = 1 ise { "giriş durumu", "Bağlandı" >> özel yaz. }
+    Son₁ = 0 ise { "giriş durumu", Son₂ >> özel yaz. }
     Son tut.
+}
+
+// Her ağ isteği ayrı bir belge olayı olarak çalışır. İlk kare yalnızca oturumu açar.
+Fiil oluştur başlangıcı sürdür: Yazı Aşama {
+    Anahtar: "oturum anahtarı" >> özel oku.
+    (Anahtar = "") değil ise {
+        "giriş aşaması", "" >> özel yaz.
+        Adres: "api adresi" >> özel oku.
+        Adres = "" ise { Adres: sunucu adresi. }
+        Ağ Kolu: oturum aç.
+        Aşama = "başlangıç" ise {
+            Başlangıç: Ağ Kolu, Adres, Anahtar >> başlangıç bilgileri.
+            Başlangıç₁ = 200 ise {
+                "başlangıç veri", Başlangıç₂ >> özel yaz.
+                "giriş aşaması", "sahiplik" >> özel yaz.
+            }
+        }
+        Aşama = "kanallar" ise {
+            Kimlik: ("aktif sunucu" >> özel oku) >> Metin'deki sayıya çevir.
+            Sunucu: Ağ Kolu, Adres, Anahtar, Kimlik >> sunucu bilgileri.
+            "sunucu oda sayısı", "—" >> özel yaz.
+            "sunucu çevrimiçi sayısı", "—" >> özel yaz.
+            Sunucu₁ = 200 ise {
+                "sunucu veri", Sunucu₂ >> özel yaz.
+                Kök: Sunucu₂ >> JSON'daki ayrıştır.
+                Kanal Sonucu: Kök, 0 >> toplu sonuç.
+                (Kanal Sonucu >> başarılı sonuç mu) = 1 ise {
+                    Kuyruk: (Kanal Sonucu, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
+                    Oda: Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı.
+                    "sunucu oda sayısı", (Oda >> Metin'deki tamı yaz) >> özel yaz.
+                    (Oda = 0) değil ise {
+                        {
+                            Kalan: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                            Kalan >> JSON'daki kapat.
+                            ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
+                        }
+                    }
+                    Kuyruk >> Koleksiyon'daki kapat.
+                }
+                Kanal Sonucu >> sonuç kapat.
+                Çevrimiçi Sonucu: Kök, 2 >> toplu sonuç.
+                (Çevrimiçi Sonucu >> başarılı sonuç mu) = 1 ise {
+                    Üyeler: Çevrimiçi Sonucu, "data", "" >> yazı alan. // @wire
+                    Kişi Sayısı: 0.
+                    Uzunluk: Üyeler >> Metin'deki uzunluk.
+                    (Uzunluk = 0) değil ise {
+                        Kişi Sayısı: 1.
+                        Konum: 0.
+                        {
+                            Harf: Üyeler, Konum, 1 >> Metin'deki parçala.
+                            Harf = "," ise { Kişi Sayısı: Kişi Sayısı + 1. }
+                            Konum: Konum + 1.
+                            (Konum = Uzunluk) değil ise tekrarla.
+                        }
+                    }
+                    "sunucu çevrimiçi sayısı", (Kişi Sayısı >> Metin'deki tamı yaz) >> özel yaz.
+                }
+                Çevrimiçi Sonucu >> sonuç kapat.
+                Kök >> JSON'daki kapat.
+            }
+        }
+        Aşama = "geçmiş" ise {
+            Kimlik: ("aktif kanal" >> özel oku) >> Metin'deki sayıya çevir.
+            Geçmiş: Ağ Kolu, Adres, Anahtar, Kimlik >> kanal geçmişi.
+            Geçmiş₁ = 200 ise { "kanal veri", Geçmiş₂ >> özel yaz. }
+        }
+        Aşama = "kişi geçmişi" ise {
+            Kimlik: ("aktif kişi" >> özel oku) >> Metin'deki sayıya çevir.
+            Geçmiş: Ağ Kolu, Adres, Anahtar, Kimlik >> kişi geçmişi.
+            Geçmiş₁ = 200 ise { "kanal veri", Geçmiş₂ >> özel yaz. }
+        }
+        Ağ Kolu >> oturum kapat.
+    }
+}
+
+Fiil oluştur canlı sahipliği yükle: {
+    "giriş aşaması", "" >> özel yaz.
+    Başlangıç: "başlangıç veri" >> özel oku.
+    (Başlangıç = "") değil ise {
+        Kök: Başlangıç >> JSON'daki ayrıştır.
+        Profil: Kök, 3 >> toplu sonuç.
+        (Profil >> başarılı sonuç mu) = 1 ise {
+            Veri: Profil, "data" >> JSON'daki alan. // @wire
+            "kullanıcı adı", (Veri, "name", "" >> yazı alan) >> özel yaz. // @wire
+            "kullanıcı takma", (Veri, "nick", "" >> yazı alan) >> özel yaz. // @wire
+            "kullanıcı biyografi", (Veri, "about_me", "" >> yazı alan) >> özel yaz. // @wire
+            "kullanıcı görseli", (Veri, "image", "" >> yazı alan) >> özel yaz. // @wire
+            Veri >> JSON'daki kapat.
+        }
+        Profil >> sonuç kapat.
+        Gruplar: Kök, 0 >> toplu sonuç.
+        (Gruplar >> başarılı sonuç mu) = 1 ise {
+            Kullanıcı: ("kullanıcı kimlik" >> özel oku) >> Metin'deki sayıya çevir.
+            Kuyruk: (Gruplar, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
+            "topluluk sayısı", ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) >> Metin'deki tamı yaz) >> özel yaz.
+            İlk Kimlik: 0.
+            ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
+                {
+                    Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                    Sahip: Öğe, "owner_id", 0 >> tam alan. // @wire
+                    Sahip = Kullanıcı ise {
+                        İlk Kimlik = 0 ise {
+                            İlk Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                            İlk Ad: Öğe, "name", "" >> yazı alan. // @wire
+                            "sahip sunucu", (İlk Kimlik >> Metin'deki tamı yaz) >> özel yaz.
+                            "sahip sunucu adı", İlk Ad >> özel yaz.
+                            Üye: Öğe, "readonly_member_count", 0 >> tam alan. // @wire
+                            İstek: Öğe, "readonly_joinlist_count", 0 >> tam alan. // @wire
+                            "sahip üye sayısı", (Üye >> Metin'deki tamı yaz) >> özel yaz.
+                            "sahip istek sayısı", (İstek >> Metin'deki tamı yaz) >> özel yaz.
+                        }
+                    }
+                    Öğe >> JSON'daki kapat.
+                    ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
+                }
+            }
+            Kuyruk >> Koleksiyon'daki kapat.
+        }
+        Gruplar >> sonuç kapat.
+        Arkadaş: Kök, 2 >> toplu sonuç.
+        (Arkadaş >> başarılı sonuç mu) = 1 ise {
+            Kuyruk: (Arkadaş, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
+            Sayı: 0.
+            ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
+                {
+                    Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                    Kabul: Öğe, "accept", 0 >> tam alan. // @wire
+                    Kabul = 1 ise { Sayı: Sayı + 1. }
+                    Öğe >> JSON'daki kapat.
+                    ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
+                }
+            }
+            Kuyruk >> Koleksiyon'daki kapat.
+            "arkadaş sayısı", (Sayı >> Metin'deki tamı yaz) >> özel yaz.
+        }
+        Arkadaş >> sonuç kapat.
+        Kök >> JSON'daki kapat.
+    }
 }
 
 Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
@@ -154,10 +282,9 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
     Bölüm = "sunucular" ise {
         (Başlangıç = "") değil ise {
             Kök: Başlangıç >> JSON'daki ayrıştır.
-            (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                Grup Cevap: Sonuçlar₁.
-                (Grup Cevap, "status" >> JSON'daki alan) = "success" ise { // @wire
+            (Kök >> başarılı sonuç mu) = 1 ise {
+                Grup Cevap: Kök, 0 >> toplu sonuç.
+                (Grup Cevap >> başarılı sonuç mu) = 1 ise {
                     Kuyruk: (Grup Cevap, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
                     ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
                         {
@@ -168,7 +295,8 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                             (Çevrimiçi = 0) değil ise {
                                 Satır: Ad + " · " + (Çevrimiçi >> Metin'deki tamı yaz) + " çevrimiçi".
                             }
-                            Alan Adı, Satır >> satır ekle.
+                            Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                            Alan Adı, Satır + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                             Eklenen: Eklenen + 1.
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
@@ -176,11 +304,7 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                     }
                     Kuyruk >> Koleksiyon'daki kapat.
                 }
-                Sonuçlar₁ >> JSON'daki kapat.
-                Sonuçlar₂ >> JSON'daki kapat.
-                Sonuçlar₃ >> JSON'daki kapat.
-                Sonuçlar₄ >> JSON'daki kapat.
-                Sonuçlar₅ >> JSON'daki kapat.
+                Grup Cevap >> sonuç kapat.
             }
             Kök >> JSON'daki kapat.
         }
@@ -192,17 +316,21 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
     Bölüm = "mesajlar" ise {
         (Başlangıç = "") değil ise {
             Kök: Başlangıç >> JSON'daki ayrıştır.
-            (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                Mesaj Cevap: Sonuçlar₂.
-                (Mesaj Cevap, "status" >> JSON'daki alan) = "success" ise { // @wire
+            (Kök >> başarılı sonuç mu) = 1 ise {
+                Mesaj Cevap: Kök, 1 >> toplu sonuç.
+                (Mesaj Cevap >> başarılı sonuç mu) = 1 ise {
                     Kuyruk: (Mesaj Cevap, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
                     ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
                         {
                             Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
-                            Kişi: Öğe, "nick", "Kişi" >> yazı alan. // @wire
+                            Kişi: Öğe, "user_nick", "Kişi" >> yazı alan. // @wire
                             İleti Metni: Öğe, "message_text", "Yeni ileti yok" >> yazı alan. // @wire
-                            Alan Adı, Kişi + " · " + İleti Metni >> satır ekle.
+                            Tarih: Öğe, "message_created_at", "" >> yazı alan. // @wire
+                            Okunmamış: Öğe, "message_unread", 0 >> tam alan. // @wire
+                            Kimlik: Öğe, "user_id", 0 >> tam alan. // @wire
+                            Alan Adı, Kişi + " · " + İleti Metni + " |@" + Tarih + "|" +
+                                     (Okunmamış >> Metin'deki tamı yaz) + " |#" +
+                                     (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                             Eklenen: Eklenen + 1.
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
@@ -210,11 +338,7 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                     }
                     Kuyruk >> Koleksiyon'daki kapat.
                 }
-                Sonuçlar₁ >> JSON'daki kapat.
-                Sonuçlar₂ >> JSON'daki kapat.
-                Sonuçlar₃ >> JSON'daki kapat.
-                Sonuçlar₄ >> JSON'daki kapat.
-                Sonuçlar₅ >> JSON'daki kapat.
+                Mesaj Cevap >> sonuç kapat.
             }
             Kök >> JSON'daki kapat.
         }
@@ -226,43 +350,43 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
     Bölüm = "arkadaşlar" ise {
         (Başlangıç = "") değil ise {
             Kök: Başlangıç >> JSON'daki ayrıştır.
-            (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                Dost Cevap: Sonuçlar₃.
-                (Dost Cevap, "status" >> JSON'daki alan) = "success" ise { // @wire
+            (Kök >> başarılı sonuç mu) = 1 ise {
+                Dost Cevap: Kök, 2 >> toplu sonuç.
+                (Dost Cevap >> başarılı sonuç mu) = 1 ise {
                     Kuyruk: (Dost Cevap, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
                     ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
                         {
                             Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
-                            Kişi: Öğe, "nick", "Arkadaş" >> yazı alan. // @wire
-                            Alan Adı, Kişi + " · Çevrimiçi" >> satır ekle.
-                            Eklenen: Eklenen + 1.
+                            Kabul: Öğe, "accept", 0 >> tam alan. // @wire
+                            Kabul = 1 ise {
+                                Kişi: Öğe, "nick", "Arkadaş" >> yazı alan. // @wire
+                                Durum: "Çevrimdışı".
+                                (Öğe, "online", 0 >> tam alan) = 1 ise { Durum: "Çevrimiçi". } // @wire
+                                Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                                Alan Adı, Kişi + " · " + Durum + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
+                                Eklenen: Eklenen + 1.
+                            }
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
                         }
                     }
                     Kuyruk >> Koleksiyon'daki kapat.
                 }
-                Sonuçlar₁ >> JSON'daki kapat.
-                Sonuçlar₂ >> JSON'daki kapat.
-                Sonuçlar₃ >> JSON'daki kapat.
-                Sonuçlar₄ >> JSON'daki kapat.
-                Sonuçlar₅ >> JSON'daki kapat.
+                Dost Cevap >> sonuç kapat.
             }
             Kök >> JSON'daki kapat.
         }
         Eklenen = 0 ise {
-            Alan Adı, "Çevrimiçi arkadaş kaydı bulunmadı." >> satır ekle.
+            Alan Adı, "Henüz arkadaş yok." >> satır ekle.
         }
     }
 
     Bölüm = "keşfet" ise {
         (Başlangıç = "") değil ise {
             Kök: Başlangıç >> JSON'daki ayrıştır.
-            (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                Keşif Cevap: Sonuçlar₅.
-                (Keşif Cevap, "status" >> JSON'daki alan) = "success" ise { // @wire
+            (Kök >> başarılı sonuç mu) = 1 ise {
+                Keşif Cevap: Kök, 4 >> toplu sonuç.
+                (Keşif Cevap >> başarılı sonuç mu) = 1 ise {
                     Kuyruk: (Keşif Cevap, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
                     ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
                         {
@@ -273,7 +397,8 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                             (Çevrimiçi = 0) değil ise {
                                 Satır: Ad + " · " + (Çevrimiçi >> Metin'deki tamı yaz) + " çevrimiçi".
                             }
-                            Alan Adı, Satır >> satır ekle.
+                            Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                            Alan Adı, Satır + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                             Eklenen: Eklenen + 1.
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
@@ -281,11 +406,7 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                     }
                     Kuyruk >> Koleksiyon'daki kapat.
                 }
-                Sonuçlar₁ >> JSON'daki kapat.
-                Sonuçlar₂ >> JSON'daki kapat.
-                Sonuçlar₃ >> JSON'daki kapat.
-                Sonuçlar₄ >> JSON'daki kapat.
-                Sonuçlar₅ >> JSON'daki kapat.
+                Keşif Cevap >> sonuç kapat.
             }
             Kök >> JSON'daki kapat.
         }
@@ -294,18 +415,54 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
         }
     }
 
+    Bölüm = "kanallar" ise {
+        Veri: "sunucu veri" >> özel oku.
+        (Veri = "") değil ise {
+            Kök: Veri >> JSON'daki ayrıştır.
+            Sonuç: Kök, 0 >> toplu sonuç.
+            (Sonuç >> başarılı sonuç mu) = 1 ise {
+                Kuyruk: (Sonuç, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
+                ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
+                    {
+                        Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                        Ad: Öğe, "title", "" >> yazı alan. // @wire
+                        Tür: Öğe, "type", 1 >> tam alan. // @wire
+                        (Ad = "") değil ise {
+                            Tür = 1 ise {
+                                Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                                Alan Adı, "# " + Ad + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
+                                Eklenen: Eklenen + 1.
+                            }
+                        }
+                        Öğe >> JSON'daki kapat.
+                        ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
+                    }
+                }
+                Kuyruk >> Koleksiyon'daki kapat.
+            }
+            Sonuç >> sonuç kapat.
+            Kök >> JSON'daki kapat.
+        }
+        Eklenen = 0 ise { Alan Adı, "Gösterilecek metin kanalı yok." >> satır ekle. }
+    }
+
     Bölüm = "sohbet" ise {
         (Kanal Veri = "") değil ise {
             Kök: Kanal Veri >> JSON'daki ayrıştır.
-            (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                Gönderi Cevap: Sonuçlar₁.
-                (Gönderi Cevap, "status" >> JSON'daki alan) = "success" ise { // @wire
+            (Kök >> başarılı sonuç mu) = 1 ise {
+                Gönderi Cevap: Kök, 0 >> toplu sonuç.
+                (Gönderi Cevap >> başarılı sonuç mu) = 1 ise {
                     Kuyruk: (Gönderi Cevap, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
                     ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise {
                         {
                             Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
                             Yazar: Öğe, "nick", "Üye" >> yazı alan. // @wire
+                            ("sohbet türü" >> özel oku) = "dm" ise {
+                                Yazar: "aktif kişi adı" >> özel oku.
+                                Kaynak: Öğe, "source_user_id", 0 >> tam alan. // @wire
+                                Ben: ("kullanıcı kimlik" >> özel oku) >> Metin'deki sayıya çevir.
+                                Kaynak = Ben ise { Yazar: "kullanıcı takma" >> özel oku. }
+                            }
                             İleti Metni: Öğe, "text", "" >> yazı alan. // @wire
                             (İleti Metni = "") değil ise {
                                 Alan Adı, Yazar + " · " + İleti Metni >> satır ekle.
@@ -317,7 +474,7 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                     }
                     Kuyruk >> Koleksiyon'daki kapat.
                 }
-                Sonuçlar₁ >> JSON'daki kapat.
+                Gönderi Cevap >> sonuç kapat.
             }
             Kök >> JSON'daki kapat.
         }
@@ -333,6 +490,8 @@ Fiil oluştur canlı ileti gönder: Yazı İleti {
     Başarı: 0.
     Anahtar: "oturum anahtarı" >> özel oku.
     Kanal Metni: "aktif kanal" >> özel oku.
+    DM: "sohbet türü" >> özel oku.
+    DM = "dm" ise { Kanal Metni: "aktif kişi" >> özel oku. }
     (Anahtar = "") değil ise {
         (Kanal Metni = "") değil ise {
             (İleti = "") değil ise {
@@ -340,16 +499,17 @@ Fiil oluştur canlı ileti gönder: Yazı İleti {
                 Adres: "api adresi" >> özel oku.
                 Adres = "" ise { Adres: sunucu adresi. }
                 Ağ Kolu: oturum aç.
-                Yanıt: Ağ Kolu, Adres, Anahtar, Kanal, İleti >> kanal iletisi.
+                Yanıt: [0, "", ""].
+                DM = "dm" ise { Yanıt: Ağ Kolu, Adres, Anahtar, Kanal, İleti >> kişi iletisi. }
+                (DM = "dm") değil ise { Yanıt: Ağ Kolu, Adres, Anahtar, Kanal, İleti >> kanal iletisi. }
                 Ağ Kolu >> oturum kapat.
                 Yanıt₁ = 200 ise {
                     (Yanıt₂, "{" >> Metin'deki başlar mı) = 1 ise {
                         Kök: Yanıt₂ >> JSON'daki ayrıştır.
-                        (Kök, "status" >> JSON'daki alan) = "success" ise { // @wire
-                            Sonuçlar: Kök, "data" >> JSON'daki alan. // @wire
-                            İlk: Sonuçlar₁.
-                            (İlk, "status" >> JSON'daki alan) = "success" ise { Başarı: 1. } // @wire
-                            İlk >> JSON'daki kapat.
+                        (Kök >> başarılı sonuç mu) = 1 ise {
+                            İlk: Kök, 0 >> toplu sonuç.
+                            (İlk >> başarılı sonuç mu) = 1 ise { Başarı: 1. } // @wire
+                            İlk >> sonuç kapat.
                         }
                         Kök >> JSON'daki kapat.
                     }
@@ -387,11 +547,26 @@ Fiil oluştur canlı soketten çek: Tam Sohbet Açık {
                 Adet: Adet + 1.
                 "okunmamış sayısı", (Adet >> Metin'deki tamı yaz) >> özel yaz.
                 Sohbet Yansıdı: 0.
-                Tür = "kanal" ise {
-                    Açık Sohbet = 1 ise {
-                        Arka Plan = 0 ise {
-                            "Ekran İçeriği", "Canlı · " + İleti >> satır ekle.
-                            Sohbet Yansıdı: 1.
+                Sohbet Türü: "sohbet türü" >> özel oku.
+                Açık Sohbet = 1 ise {
+                    Arka Plan = 0 ise {
+                        Tür = "kanal" ise {
+                            Sohbet Türü = "kanal" ise {
+                                Kanal Başlığı: ">$post." + ("aktif kanal" >> özel oku) + ".". // @wire
+                                (Bekleyen, Kanal Başlığı >> Metin'deki başlar mı) = 1 ise {
+                                    "Ekran İçeriği", "Canlı · " + İleti >> satır ekle.
+                                    Sohbet Yansıdı: 1.
+                                }
+                            }
+                        }
+                        Tür = "dm" ise {
+                            Sohbet Türü = "dm" ise {
+                                Kişi Başlığı: "=$messages.u" + ("aktif kişi" >> özel oku) + " ". // @wire
+                                (Bekleyen, Kişi Başlığı >> Metin'deki başlar mı) = 1 ise {
+                                    "Ekran İçeriği", ("aktif kişi adı" >> özel oku) + " · " + İleti >> satır ekle.
+                                    Sohbet Yansıdı: 1.
+                                }
+                            }
                         }
                     }
                 }
@@ -406,6 +581,8 @@ Fiil oluştur canlı soketten çek: Tam Sohbet Açık {
         }
     }
 
+    Platform: "platform canlı bağlantısı" >> özel oku.
+    (Platform = "1") değil ise {
     İşlenen = 0 ise {
         Anahtar: "oturum anahtarı" >> özel oku.
         (Anahtar = "") değil ise {
@@ -473,6 +650,7 @@ Fiil oluştur canlı soketten çek: Tam Sohbet Açık {
             }
             Ağ Kolu >> oturum kapat.
         }
+    }
     }
     İşlenen tut.
 }

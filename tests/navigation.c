@@ -60,18 +60,19 @@ static nui_document_package read_package(const char *path)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 9);
+    CHECK(argc > 2 && argc <= 66);
     nui_document_package app = read_package(argv[1]);
-    nui_document_package libraries[7];
-    for (int i = 0; i < 7; i++) libraries[i] = read_package(argv[i + 2]);
+    const size_t library_count = (size_t)(argc - 2);
+    nui_document_package libraries[64];
+    for (size_t i = 0; i < library_count; i++) libraries[i] = read_package(argv[i + 2]);
     topluyo_host_state host = {0};
     nui_document *document = NULL;
     char diagnostic[512];
-    nui_status status = nui_document_open_hosted(app, libraries, 7, topluyo_configure_host, &host,
+    nui_status status = nui_document_open_hosted(app, libraries, library_count, topluyo_configure_host, &host,
                                                  &document, diagnostic, sizeof(diagnostic));
     if (status != NUI_OK) fprintf(stderr, "Önizleme açılamadı: %s\n", diagnostic);
     free((void *)app.bytes);
-    for (int i = 0; i < 7; i++) free((void *)libraries[i].bytes);
+    for (size_t i = 0; i < library_count; i++) free((void *)libraries[i].bytes);
     CHECK(status == NUI_OK);
     CHECK(nui_document_resize(document, 432, 768, 1) == NUI_OK);
 
@@ -81,19 +82,18 @@ int main(int argc, char **argv)
     puts("PASS Sakin Karbon belge paleti");
 
     click(document, "Önizleme Modu");
-    find(document, "Nopen Community · ● 42 çevrimiçi · 7 okunmamış");
+    find(document, "Nopen Community · 42 çevrimiçi");
     click(document, "DM");
-    find(document, "Hızlı Erişim · ● Deniz  ● Mert  ● Zeynep  ● Kerem  ● Selin");
-    click(document, "Mesajlar   |   Arkadaşlar (2)");
-    find(document, "Deniz · ● Çevrimiçi · Nopen Community");
-    click(document, "Arkadaşlar (2)   |   Mesajlar");
-    find(document, "Deniz · Yarınki planı konuştuk, onaylandı.   22:40");
+    find(document, "Hızlı Erişim");
+    click(document, "Arkadaşlar (2)");
+    find(document, "Deniz · Çevrimiçi · Nopen Community");
+    click(document, "Mesajlar");
+    find(document, "Deniz · Yarınki planı konuştuk, onaylandı.");
     click(document, "Sunucular");
-    click(document, "Sunucularım   |   Sunucum");
+    click(document, "Sunucum");
     find(document, "# geliştirme · 42 çevrimiçi");
     click(document, "# geliştirme · 42 çevrimiçi");
-    find(document, "kat");
-    find(document, "\"topluyo\" · \"Merhaba!\"");
+    find(document, "Kod örneği");
     const char *placeholder = "İleti yaz…";
     nui_handle field = find(document, placeholder);
     click(document, placeholder);
@@ -109,14 +109,14 @@ int main(int argc, char **argv)
     CHECK(nui_get_text(nui_document_ui(document), field, input_text, sizeof(input_text), &input_bytes) == NUI_OK);
     CHECK(input_bytes == 0);
     puts("PASS Türkçe UTF-8 ve Enter ile önizleme gönderimi");
-    click(document, "←");
+    click(document, "<");
     click(document, "Profil");
-    find(document, "Deniz · @deniz · ● Çevrimiçi");
+    find(document, "Deniz · @deniz · Çevrimiçi");
     click(document, "Görünüm ve Temalar");
     click(document, "Kilitli tema");
     find(document, "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)");
     click(document, "Keşfet");
-    find(document, "Toplulukların Buluşma Noktası · %80 koyu perde");
+    find(document, "Toplulukların Buluşma Noktası");
     puts("PASS altı ekran, sohbet dönüşü, renkli kod bloğu ve kilitli tema");
 
     nui_document_close(document);

@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -15,6 +16,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import studio.nopen.topluyo.runtime.TopluyoLiveService
 import studio.nopen.topluyo.ui.TopluyoDocumentView
+import studio.nopen.topluyo.ui.AvatarLayer
+import studio.nopen.topluyo.ui.LoginStatus
 
 /**
  * Standalone entry point for Topluyo. Opens the bundled Topluyo.app and its
@@ -24,6 +27,7 @@ import studio.nopen.topluyo.ui.TopluyoDocumentView
 class TopluyoActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private var documentView: TopluyoDocumentView? = null
+    private var loginStatus: TextView? = null
 
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
@@ -60,9 +64,13 @@ class TopluyoActivity : ComponentActivity() {
         super.onPause()
     }
 
+    private var avatarLayer: AvatarLayer? = null
+
     override fun onDestroy() {
         documentView?.close()
         documentView = null
+        avatarLayer?.close()
+        avatarLayer = null
         super.onDestroy()
     }
 
@@ -80,7 +88,10 @@ class TopluyoActivity : ComponentActivity() {
     private fun openBundledTopluyo() {
         val loaded = runCatching {
             val appBytes = assets.open("$BUNDLE_DIR/Topluyo.app").use { it.readBytes() }
-            val libs = BUNDLED_LIBRARIES.map { name ->
+            val names = assets.open("$BUNDLE_DIR/topluyo-libraries.txt").bufferedReader().use { it.readLines() }
+            require(names.isNotEmpty() && names.size <= 64 && names.distinct() == names)
+            val libs = names.map { name ->
+                require(BUNDLE_LIBRARY.matches(name))
                 assets.open("$BUNDLE_DIR/$name").use { it.readBytes() }
             }
             appBytes to libs
@@ -89,11 +100,16 @@ class TopluyoActivity : ComponentActivity() {
             showFallbackError(getString(R.string.topluyo_open_failed))
             return
         }
+        val avatars = AvatarLayer(this)
         val view = runCatching {
-            TopluyoDocumentView(this, appBytes, libs, allowNotifications = true, report = ::showFallbackError)
+            TopluyoDocumentView(
+                this, appBytes, libs, allowNotifications = true,
+                report = ::showFallbackError, showLoginState = ::showLoginState, showAvatars = avatars::show,
+            )
         }.getOrNull()
         if (view == null || !view.opened) {
             view?.close()
+            avatars.close()
             showFallbackError(getString(R.string.topluyo_open_failed))
             return
         }
@@ -106,7 +122,32 @@ class TopluyoActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
+        avatarLayer = avatars
+        root.addView(avatars, FrameLayout.LayoutParams(-1, -1))
+        loginStatus = TextView(this).apply {
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            textSize = 14f
+            setTextColor(0xFFF3F4F6.toInt())
+            setBackgroundColor(0xFF141720.toInt())
+            val inset = (16 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
+        }.also {
+            root.addView(it, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
+                bottomMargin = (66 * resources.displayMetrics.density).toInt()
+            })
+        }
         view.resumeRendering()
+    }
+
+    private fun showLoginState(state: String) {
+        val strip = loginStatus ?: return
+        val safe = LoginStatus.display(state)
+        strip.text = safe
+        strip.visibility = View.VISIBLE
+        if (safe == "Bağlandı") strip.postDelayed({
+            if (strip.text == "Bağlandı") strip.visibility = View.GONE
+        }, 1800)
     }
 
     private fun showFallbackError(message: String) {
@@ -129,14 +170,6 @@ class TopluyoActivity : ComponentActivity() {
 
     companion object {
         private const val BUNDLE_DIR = "topluyo"
-        private val BUNDLED_LIBRARIES = listOf(
-            "arayüz.nbl",
-            "bildirim.nbl",
-            "tema-motoru.nbl",
-            "topluyo-ileti.nbl",
-            "topluyo-istemci.nbl",
-            "topluyo-canlı.nbl",
-            "topluyo-önizleme.nbl",
-        )
+        private val BUNDLE_LIBRARY = Regex("[\\p{L}0-9-]+\\.nbl")
     }
 }

@@ -1,8 +1,10 @@
 /build/
 /toolchain/
 /android/.gradle/
+/android/.kotlin/
 /android/.native-deps/
 /android/build/
+/android/app/.cxx/
 /android/app/build/
 /android/local.properties
 *.apk

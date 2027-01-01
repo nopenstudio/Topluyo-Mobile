@@ -49,11 +49,13 @@ add_subdirectory("${engine_root}/android" nopenui_build)
 
 add_library(topluyo_jni SHARED
     topluyo_jni.c
+    topluyo_cards.c
     android_script_host.c
     "${native_deps}/android-host/android_host_manifest.h"
 )
 target_compile_options(topluyo_jni PRIVATE -Wall -Wextra -Werror)
 target_include_directories(topluyo_jni PRIVATE
+    "${engine_root}/ui/src"
     "${nopenscript_rt}/include"
     "${nopenscript_rt}/src"
     "${api1}/include"

@@ -19,7 +19,6 @@ nscript="$(cd "${NOPEN_SCRIPT_DIR:-$engine/../NopenScript}" && pwd)"
     "$engine/build/libnopenui_script.a" "$engine/build/libnopenui.a" \
     -L"$engine/build/runtime/build" -lnopen_runtime -Wl,-rpath,"$engine/build/runtime/build" \
     -lssl -lcrypto -lz -pthread -lm -o build/test-navigation
-build/test-navigation build/Topluyo.app \
-    'build/arayüz.nbl' build/bildirim.nbl build/tema-motoru.nbl \
-    build/topluyo-ileti.nbl build/topluyo-istemci.nbl \
-    'build/topluyo-canlı.nbl' 'build/topluyo-önizleme.nbl'
+mapfile -t libraries < build/topluyo-libraries.txt
+libraries=("${libraries[@]/#/build/}")
+build/test-navigation build/Topluyo.app "${libraries[@]}"
