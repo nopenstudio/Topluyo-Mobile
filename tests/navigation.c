@@ -85,7 +85,7 @@ int main(int argc, char **argv)
     find(document, "Nopen Community · 42 çevrimiçi");
     click(document, "DM");
     find(document, "Hızlı Erişim");
-    click(document, "Arkadaşlar (4)");
+    click(document, "Arkadaşlar (2)");
     find(document, "Elraenn · Çevrimiçi");
     click(document, "Mesajlar");
     find(document, "Deniz · Yarınki planı konuştuk, onaylandı.");
@@ -111,7 +111,7 @@ int main(int argc, char **argv)
     puts("PASS Türkçe UTF-8 ve Enter ile önizleme gönderimi");
     click(document, "<");
     click(document, "Profil");
-    find(document, "Deniz · @deniz · Çevrimiçi");
+    find(document, "Seyit Talha · @nopenstudio · Nopen Studio kurucusu, geliştirici ve topluluk üreticisi.");
     click(document, "Görünüm ve Temalar");
     find(document, "Tema Kartları");
     topluyo_host_set_kv(&host, "ekran isteği", "keşfet");

@@ -45,7 +45,6 @@ Fiil oluştur sunucumu göster: {
         (("önizleme sunucu boş" >> özel oku) = "1") değil ise {
             "Kanal Geçişi" >> alanı aç.
             "Ekran İçeriği", "Nopen Community · 1.248 üye · 42 çevrimiçi" >> satır ekle.
-            "Ekran İçeriği", "1.248 Üye  ·  42 Çevrimiçi  ·  7 Oda  ·  3 İstek" >> satır ekle.
             "Ekran İçeriği", "Kanallar · # duyurular · # genel · Sesli Sohbet (4)" >> satır ekle.
             "Ekran İçeriği", "Üyeler · +99   |   Moderasyon · 3 rapor" >> satır ekle.
             "Ekran İçeriği", "Etkinlik (Son 24 Saat)" >> satır ekle.

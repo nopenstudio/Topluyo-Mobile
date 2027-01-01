@@ -9,6 +9,12 @@ import studio.nopen.topluyo.runtime.TopluyoLiveService
 internal class TopluyoMenus(private val context: Context, private val navigate: (String) -> Unit) {
     fun show(action: String) {
         when (action) {
+            "google girişi" -> launch(Intent(Intent.ACTION_VIEW,
+                "https://topluyo.com/!auth/!login/google/?go=topluyo.com".toUri()))
+            "parola yardımı" -> confirm("Parolamı Unuttum",
+                "Hesap yardımı için Topluyo giriş sayfasını tarayıcıda açabilirsin.", "Topluyo'yu Aç") {
+                launch(Intent(Intent.ACTION_VIEW, "https://topluyo.com/?!login=1".toUri()))
+            }
             "pil muafiyeti" -> launch(TopluyoLiveService.batteryOptimizationExemptionIntent(context))
             "cihaz bilgisi" -> confirm("Oturum ve Cihazlarım", "Cihaz anahtarı giriş ekranını aç.", "Aç") {
                 navigate("cihaz girişi")

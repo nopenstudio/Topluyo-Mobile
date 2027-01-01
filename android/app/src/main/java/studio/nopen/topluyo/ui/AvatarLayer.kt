@@ -39,7 +39,8 @@ internal class AvatarLayer(context: Context) : View(context), AutoCloseable {
         val selected = geometry.toString(Charsets.UTF_8).lineSequence().take(40).mapNotNull { line ->
             val values = line.split('\t', limit = 10)
             if (values.size != 10) return@mapNotNull null
-            val url = safeAvatarUrl(urls[values[9]].orEmpty()) ?: return@mapNotNull null
+            val key = values[9]
+            val url = if (key in LOCAL_IMAGES) key else safeAvatarUrl(urls[key].orEmpty()) ?: return@mapNotNull null
             val points = values.subList(1, 9).map { it.toFloatOrNull()?.takeIf(Float::isFinite) ?: return@mapNotNull null }
             Target(
                 url,
@@ -57,7 +58,11 @@ internal class AvatarLayer(context: Context) : View(context), AutoCloseable {
     private fun load(url: String) {
         if (cache[url] != null || failures[url] != null || pending.size >= 32 || !pending.add(url)) return
         worker.execute {
-            val bitmap = runCatching { download(url) }.getOrNull()
+            val bitmap = runCatching {
+                if (url in LOCAL_IMAGES) context.assets.open("reference/${url.substringAfter(':')}.png")
+                    .use { BitmapFactory.decodeStream(it) }
+                else download(url)
+            }.getOrNull()
             post {
                 pending.remove(url)
                 if (!closed) {
@@ -73,13 +78,18 @@ internal class AvatarLayer(context: Context) : View(context), AutoCloseable {
         super.onDraw(canvas)
         for ((url, box, clip, circle) in targets) {
             val bitmap = cache[url] ?: continue
-            val side = minOf(bitmap.width, bitmap.height)
-            val x = (bitmap.width - side) / 2
-            val y = (bitmap.height - side) / 2
-            val radius = box.width() * if (circle) .5f else .21f
+            val cover = url in LOCAL_COVERS
+            val radius = box.width() * if (cover || url == "ref:logo") 0f else if (circle) .5f else .21f
             mask.rewind()
             mask.addRoundRect(box, radius, radius, Path.Direction.CW)
-            crop.set(x, y, x + side, y + side)
+            if (cover) {
+                crop.set(0, 0, bitmap.width, bitmap.height)
+            } else {
+                val side = minOf(bitmap.width, bitmap.height)
+                val x = (bitmap.width - side) / 2
+                val y = (bitmap.height - side) / 2
+                crop.set(x, y, x + side, y + side)
+            }
             canvas.withClip(clip) { withClip(mask) { drawBitmap(bitmap, crop, box, brush) } }
         }
     }
@@ -126,6 +136,9 @@ internal class AvatarLayer(context: Context) : View(context), AutoCloseable {
 
     companion object {
         private const val MAX_ENCODED_BYTES = 512 * 1024
+        private val LOCAL_COVERS = setOf("ref:discover-cover", "ref:server-cover")
+        private val LOCAL_IMAGES = setOf("deniz", "kerem", "logo", "mert", "selin", "seyit", "zeynep", "nopen", "game", "shield", "code")
+            .map { "ref:$it" }.toSet() + LOCAL_COVERS
         private val IMAGE_TYPES = setOf("image/png", "image/jpeg", "image/webp")
 
         internal fun safeAvatarUrl(value: String): String? = runCatching {

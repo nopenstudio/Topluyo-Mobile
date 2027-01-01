@@ -55,6 +55,8 @@ Fiil oluştur mesajları göster: {
         "Arkadaşlar (5)" >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
     }
     (("önizleme kabul" >> özel oku) = "1") değil ise {
-        "Arkadaşlar (4)" >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
+        Sayı: "4".
+        ("aktif ekran" >> özel oku) = "dm" ise { Sayı: "2". }
+        ("Arkadaşlar (" + Sayı + ")") >> Topluyo'daki Mesaj Anahtarı'daki Arkadaşlar Sekmesi'daki metin.
     }
 }

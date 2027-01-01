@@ -50,7 +50,7 @@ jobs:
       - name: Install Lavapipe, Vulkan, FreeType and glslang tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libvulkan-dev mesa-vulkan-drivers libfreetype-dev glslang-tools pkg-config fonts-dejavu-core
+          sudo apt-get install -y -qq libvulkan-dev mesa-vulkan-drivers libfreetype-dev glslang-tools pkg-config fonts-dejavu-core python3-pil
       - name: Verify APK_HISTORY=0
         run: |
           test -z "$(git log --all --full-history --format=%H -- ':(glob)**/*.apk')"
@@ -172,7 +172,7 @@ jobs:
           printf 'APK_HISTORY=0\n'
       - uses: actions/upload-artifact@v4
         with:
-          name: Topluyo-v3.0-debug.apk
+          name: Topluyo-v3.1-debug.apk
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/app-debug.apk.sha256
@@ -197,8 +197,9 @@ jobs:
           notes="Topluyo Mobile ${tag} — Açık kaynak (Apache-2.0) bağımsız Vulkan NopenUI Android APK.
           - Çift ABI (arm64-v8a + x86_64) 16 KiB ELF + ZIP hizalı
           - Gömülü Topluyo.app + modüler .nbl kitaplıkları (haricî Runtime/dosya seçici gerektirmez)
-          - Keşfet ve alt sekmelerin dokunma alanları, Türkçe Enter/IME araması ve görünür menü eylemleri
-          - Bellekte gezinme durumu, ilk çizimden sonra veri yükleme ve boşta 0 FPS Vulkan çizimi"
+          - Prototiplerin 01–15 ekran düzenleri, Topluyo logosu, önizleme avatarları ve kapak görselleri
+          - E-posta ve anahtar girişi, sunucu ve sohbet gezinmesi, Türkçe Enter/IME araması
+          - 1080 × 1920 Lavapipe ekran doğrulaması ve boşta 0 FPS Vulkan ölçümü"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$stage/Topluyo-v${ver}-debug.apk" "$stage/SHA256SUMS.txt" --clobber
           else

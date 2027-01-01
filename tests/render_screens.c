@@ -22,20 +22,26 @@ static const float SCALE = 2.5f;
 struct search {
     const char *title;
     nui_handle handle;
+    float visible_fraction;
 };
 
 static void match(void *data, const nui_paint_item_v3 *paint)
 {
     struct search *query = data;
     size_t length = strlen(query->title);
-    if ((paint->base.item.text_bytes == length && !memcmp(paint->base.item.text, query->title, length)) ||
-        (paint->placeholder_bytes == length && !memcmp(paint->placeholder, query->title, length)))
-        query->handle = paint->handle;
+    if (!((paint->base.item.text_bytes == length && !memcmp(paint->base.item.text, query->title, length)) ||
+        (paint->placeholder_bytes == length && !memcmp(paint->placeholder, query->title, length)))) return;
+    const nui_rect bounds = paint->base.item.bounds, clip = paint->base.item.clip;
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const float visible = clip.width * clip.height / (bounds.width * bounds.height);
+    if (visible < query->visible_fraction) return;
+    query->visible_fraction = visible;
+    query->handle = paint->handle;
 }
 
 static nui_handle lookup(nui_document *document, const char *title)
 {
-    struct search query = {title, 0};
+    struct search query = {.title = title};
     CHECK(nui_visit_v3(nui_document_ui(document), match, &query) == NUI_OK);
     return query.handle;
 }
@@ -166,6 +172,12 @@ static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, n
     }
     CHECK(fclose(f) == 0);
 
+    char images[16384] = {0};
+    const size_t image_bytes = topluyo_image_targets(doc, images, sizeof(images));
+    CHECK(snprintf(path, sizeof(path), "%s/%s.images.tsv", out_dir, name) < (int)sizeof(path));
+    f = fopen(path, "wb");
+    CHECK(f && fwrite(images, 1, image_bytes, f) == image_bytes && fclose(f) == 0);
+
     /* Verify 0 FPS idle over >=350 ms: zero animations, zero revision changes, zero GPU draws. */
     uint32_t wake_ms = nui_document_wake_ms(doc);
     uint64_t rev_before = nui_revision(ui);
@@ -263,14 +275,17 @@ int main(int argc, char **argv)
     click(doc, "Profil");
     topluyo_style_page(doc, "profil", true);
     find(doc, "Topluluk Lideri");
-    nui_rect appearance, profile_nav;
-    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Görünüm ve Temalar"), &appearance) == NUI_OK);
-    CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Profil"), &profile_nav) == NUI_OK);
-    CHECK(appearance.y + appearance.height < profile_nav.y);
+    find(doc, "Seyit Talha");
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-04-profil", &clock_ms);
-    click(doc, "Görünüm ve Temalar");
-    find(doc, "Tema Kartları");
-    puts("PASS_PROFILE_APPEARANCE_CONTROL_ABOVE_NAVIGATION");
+    nui_input gear = {.action = NUI_POINTER_DOWN, .x = 991, .y = 82};
+    enum topluyo_card_action action;
+    CHECK(topluyo_input(doc, &gear, &action, value) == NUI_OK);
+    gear.action = NUI_POINTER_UP;
+    CHECK(topluyo_input(doc, &gear, &action, value) == NUI_OK);
+    CHECK(action == TOPLUYO_ACTION_MENU && !strcmp(value, "ayarlar"));
+    navigate_reference(doc, &host, "temalar");
+    find(doc, "Sakin Karbon");
+    puts("PASS_PROFILE_SETTINGS_AND_THEME_ROUTE");
 
     navigate_reference(doc, &host, "keşfet");
     nui_rect discover_title, discover_search;
@@ -282,13 +297,13 @@ int main(int argc, char **argv)
     CHECK(card_action(doc, "Katıl", value) == TOPLUYO_ACTION_JOIN && *value);
     puts("PASS DISCOVER_JOIN_CARD_ACTION");
     search_enter(doc, "Topluluk keşfet...", "GÜVENLİK");
-    CHECK(lookup(doc, "Siber Güvenlik") && !lookup(doc, "Oyun Kulübü"));
+    CHECK(lookup(doc, "Siber Güvenlik") && !lookup(doc, "Elraenn"));
     search_enter(doc, "Topluluk keşfet...", "eşleşmeyen sorgu");
     CHECK(lookup(doc, "Sonuç bulunamadı."));
     search_enter(doc, "Topluluk keşfet...", "");
-    CHECK(lookup(doc, "Oyun Kulübü") && !lookup(doc, "Sonuç bulunamadı."));
+    CHECK(lookup(doc, "Elraenn") && !lookup(doc, "Sonuç bulunamadı."));
     CHECK(card_action(doc, "Tasarım", value) == TOPLUYO_ACTION_NONE);
-    CHECK(lookup(doc, "Tasarım Atölyesi") && !lookup(doc, "Oyun Kulübü"));
+    CHECK(lookup(doc, "Tasarım Atölyesi") && !lookup(doc, "Elraenn"));
     puts("PASS DISCOVER_ENTER_FILTER_TURKISH_AND_EMPTY_STATE");
 
     click(doc, "Sunucular");

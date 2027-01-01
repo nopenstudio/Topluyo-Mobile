@@ -193,6 +193,7 @@ internal class AndroidScriptHost(
                 openScreen("bildirimler")
             }
             "ayarlar" -> menuRoute("temalar")
+            "google girişi", "parola yardımı" -> platform("uygulama menüsü", action)
             "sunucu yönet" -> (!live || ownerGroup() != null) && openScreen("yönetim")
             "sunucu kaydet" -> store("ekran isteği", "sunucu kaydet")
             "sunucu web" -> platform("sunucu web", ownedLink())

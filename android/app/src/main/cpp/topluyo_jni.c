@@ -323,48 +323,15 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_scroll(JNIEnv *env, jobject t
     nui_scroll(nui_document_ui(from_handle(handle)->document), x, y, delta);
 }
 
-typedef struct {
-    nui_context *ui;
-    char data[8192];
-    size_t length;
-} avatar_snapshot;
-
-static void visit_avatar(void *user, const nui_paint_item_v3 *paint)
-{
-    avatar_snapshot *snapshot = user;
-    nui_context *ui = snapshot->ui;
-    const uint32_t index = nui_slot(ui, paint->handle);
-    if (!index) return;
-    const nui_node *node = &ui->nodes[index];
-    static const char circular[] = "Topluyo Daire Görsel:";
-    static const char square[] = "Topluyo Kare Görsel:";
-    const bool circle = !strncmp(node->label, circular, sizeof(circular) - 1);
-    if (!circle && strncmp(node->label, square, sizeof(square) - 1)) return;
-    const char *id = node->label + (circle ? sizeof(circular) : sizeof(square)) - 1;
-    char target[32];
-    if (*id) snprintf(target, sizeof(target), "id:%.*s", 19, id);
-    const char *title = *id ? target : ui->nodes[node->parent].label;
-    if (!*title || strpbrk(title, "\t\r\n")) return;
-    const nui_rect b = paint->base.item.bounds, clip = paint->base.item.clip;
-    if (clip.width <= 0 || clip.height <= 0) return;
-    const float scale = ui->scale;
-    const size_t left = sizeof(snapshot->data) - snapshot->length;
-    const int used = snprintf(snapshot->data + snapshot->length, left,
-        "%d\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\n", circle,
-        b.x * scale, b.y * scale, b.width * scale, b.height * scale,
-        clip.x * scale, clip.y * scale, clip.width * scale, clip.height * scale, title);
-    if (used > 0 && (size_t)used < left) snapshot->length += (size_t)used;
-}
-
 JNIEXPORT jbyteArray JNICALL
 Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_avatarTargets(JNIEnv *env, jobject target, jlong handle)
 {
     (void)target;
-    avatar_snapshot snapshot = {.ui = nui_document_ui(from_handle(handle)->document)};
-    nui_visit_v3(snapshot.ui, visit_avatar, &snapshot);
-    jbyteArray result = (*env)->NewByteArray(env, (jsize)snapshot.length);
-    if (result && snapshot.length)
-        (*env)->SetByteArrayRegion(env, result, 0, (jsize)snapshot.length, (const jbyte *)snapshot.data);
+    char image_targets[8192];
+    const size_t length = topluyo_image_targets(from_handle(handle)->document, image_targets, sizeof(image_targets));
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)length);
+    if (result && length)
+        (*env)->SetByteArrayRegion(env, result, 0, (jsize)length, (const jbyte *)image_targets);
     return result;
 }
 
