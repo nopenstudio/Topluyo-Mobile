@@ -14,6 +14,10 @@ Fiil oluştur oluşturmayı göster: {
 
 Fiil oluştur arkadaş isteği gönder: {
     Ad: ("İşlem Girdisi" >> yazı al) >> Metin'deki kırp.
+    (Ad, "@" >> Metin'deki başlar mı) = 1 ise {
+        Kalan: (Ad >> Metin'deki uzunluk) - 1.
+        Ad: Ad, 1, Kalan >> Metin'deki parçala.
+    }
     Anahtar: "oturum anahtarı" >> özel oku.
     Adres: "api adresi" >> özel oku.
     Adres = "" ise { Adres: sunucu adresi. }
@@ -147,7 +151,7 @@ Fiil oluştur oluşturma isteğini gönder: {
     Kart oluştur Yapım İşlemleri: {
         192 >> yükselt.
         kapat.
-        Metin oluştur Yapım Başlığı: { "Oluştur veya katıl" >> metin. }
+        Metin oluştur Yapım Başlığı: { "Yeni bir başlangıç" >> metin. }
         Düğme oluştur Sunucu Yapma Seçimi: {
             "Sunucu Oluştur" >> metin.
             392 >> genişlet.
@@ -209,9 +213,17 @@ Fiil oluştur oluşturma isteğini gönder: {
     }
 
 // @güncelleme
+("aktif ekran" >> özel oku) = "arkadaşlar" ise {
+    "@kullanıcıadı yaz…" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin.
+    "Ekle" >> Topluyo'daki Yapım Formu'daki İşlemi Onayla'daki metin.
+}
 ("aktif ekran" >> özel oku) = "oluştur" ise {
+    "Devam Et" >> Topluyo'daki Yapım Formu'daki İşlemi Onayla'daki metin.
     Eylem: "oluşturma eylemi" >> özel oku.
-    Eylem = "sunucu" ise { "Sunucu adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
+    Eylem = "sunucu" ise {
+        "Sunucuyu Oluştur" >> Topluyo'daki Yapım Formu'daki İşlemi Onayla'daki metin.
+        "Sunucu adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin.
+    }
     Eylem = "sohbet" ise { "Kullanıcı adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
     Eylem = "arkadaş" ise { "Arkadaş eklenecek kullanıcı adı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }
     Eylem = "davet" ise { "Topluyo davet bağlantısı" >> Topluyo'daki Yapım Formu'daki İşlem Girdisi'daki metin. }

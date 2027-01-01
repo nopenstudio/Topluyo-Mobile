@@ -380,6 +380,14 @@ Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_bootstrap(JNIEnv *env, jobjec
 }
 
 JNIEXPORT void JNICALL
+Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_powerSave(JNIEnv *env, jobject target, jlong handle, jboolean enabled)
+{
+    (void)env;
+    (void)target;
+    nui_power_save(nui_document_ui(from_handle(handle)->document), enabled != JNI_FALSE);
+}
+
+JNIEXPORT void JNICALL
 Java_studio_nopen_topluyo_ui_NativeTopluyoDocument_close(JNIEnv *env, jobject target, jlong handle)
 {
     (void)target;

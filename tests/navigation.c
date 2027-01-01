@@ -85,8 +85,8 @@ int main(int argc, char **argv)
     find(document, "Nopen Community · 42 çevrimiçi");
     click(document, "DM");
     find(document, "Hızlı Erişim");
-    click(document, "Arkadaşlar (2)");
-    find(document, "Deniz · Çevrimiçi · Nopen Community");
+    click(document, "Arkadaşlar (4)");
+    find(document, "Elraenn · Çevrimiçi");
     click(document, "Mesajlar");
     find(document, "Deniz · Yarınki planı konuştuk, onaylandı.");
     click(document, "Sunucular");
@@ -113,11 +113,11 @@ int main(int argc, char **argv)
     click(document, "Profil");
     find(document, "Deniz · @deniz · Çevrimiçi");
     click(document, "Görünüm ve Temalar");
-    click(document, "Kilitli tema");
-    find(document, "Sunucudan tema yetkisi alınamadı (UNVERIFIED_IN_V210)");
-    click(document, "Keşfet");
+    find(document, "Tema Kartları");
+    topluyo_host_set_kv(&host, "ekran isteği", "keşfet");
+    click(document, "Canlı");
     find(document, "Toplulukların Buluşma Noktası");
-    puts("PASS altı ekran, sohbet dönüşü, renkli kod bloğu ve kilitli tema");
+    puts("PASS altı ekran, sohbet dönüşü, renkli kod bloğu ve tema gezinmesi");
 
     nui_document_close(document);
     topluyo_host_destroy(&host);

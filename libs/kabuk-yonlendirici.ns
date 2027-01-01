@@ -19,5 +19,22 @@ Fiil oluştur sayfayı çiz: Yazı Sayfa Adı {
     Sayfa = "keşfet" ise { keşfi göster. }
     Sayfa = "profil" ise { profili göster. }
     Sayfa = "temalar" ise { temaları göster. }
+    Sayfa = "yönetim" ise { yönetimi göster. }
+    Sayfa = "bildirimler" ise { bildirimleri göster. }
+    Sayfa = "sesli" ise { sesli odayı göster. }
+    Sayfa = "giriş" ise {
+        "Oturum Anahtarı" >> alanı temizle.
+        "Hesap Parolası" >> alanı temizle.
+        "Hesap Girişi" >> alanı aç.
+        "Cihaz Girişi" >> alanı kapat.
+        ("cihaz sekmesi açık" >> özel oku) = "1" ise {
+            "Hesap Girişi" >> alanı kapat.
+            "Cihaz Girişi" >> alanı aç.
+            "cihaz sekmesi açık", "" >> özel yaz.
+        }
+        "Giriş Ekranı" >> alanı aç.
+        "Alt Menü" >> alanı kapat.
+        "Ekran İçeriği" >> alanı kapat.
+    }
     Sayfa = "sohbet" ise { sohbeti göster. }
 }

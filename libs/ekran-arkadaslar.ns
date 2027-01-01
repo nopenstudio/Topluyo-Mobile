@@ -1,0 +1,47 @@
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur arkadaşları göster: {
+    "Mesaj Anahtarı" >> alanı aç.
+    "Yapım Formu" >> alanı aç.
+    "Sunucu Açıklaması" >> alanı kapat.
+    "oluşturma eylemi", "arkadaş" >> özel yaz.
+    "Ekran İçeriği", "Arkadaş Süzgeci" >> satır ekle.
+    (canlı mod mu) = 1 ise {
+        "Ekran İçeriği", "arkadaşlar" >> canlı satırları yükle.
+    }
+    (canlı mod mu) = 0 ise {
+        (("önizleme arkadaş isteği" >> özel oku) = "0") değil ise {
+            "Ekran İçeriği", "Bekleyen İstekler (1)" >> satır ekle.
+            "Ekran İçeriği", "Arkadaş İsteği · Emre|@emre_dev" >> satır ekle.
+        }
+        "Ekran İçeriği", "Arkadaşlar" >> satır ekle.
+        "Ekran İçeriği", "Elraenn · Çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Mert · Çevrimiçi · #geliştirme" >> satır ekle.
+        "Ekran İçeriği", "Zeynep · Çevrimiçi" >> satır ekle.
+        "Ekran İçeriği", "Kerem · Çevrimdışı" >> satır ekle.
+        ("önizleme kabul" >> özel oku) = "1" ise {
+            "Ekran İçeriği", "Emre · Çevrimdışı" >> satır ekle.
+        }
+    }
+}
+
+Fiil oluştur arkadaş isteğini tamamla: {
+    Kimlik: "arkadaş istek kimliği" >> özel oku.
+    Yol: "/!api/friend/del". // @wire
+    ("arkadaş kabul" >> özel oku) = "1" ise { Yol: "/!api/friend/add". } // @wire
+    Adres: "api adresi" >> özel oku.
+    Adres = "" ise { Adres: sunucu adresi. }
+    Veri: "{\"user_id\":" + Kimlik + "}". // @wire
+    Yanıt: Adres, ("oturum anahtarı" >> özel oku), Yol, Veri >> hesap isteği.
+    Kök: Yanıt₂ >> JSON'daki ayrıştır.
+    Sonuç: Kök, 0 >> toplu sonuç.
+    Başarı: Sonuç >> başarılı sonuç mu.
+    Başarı = 1 ise {
+        "kart durumu", "Arkadaş isteği işlendi." >> özel yaz.
+        "giriş aşaması", "başlangıç" >> özel yaz.
+    }
+    Başarı = 0 ise { "kart durumu", "Arkadaş isteği gönderilemedi." >> özel yaz. }
+    Sonuç >> sonuç kapat.
+    Kök >> JSON'daki kapat.
+}

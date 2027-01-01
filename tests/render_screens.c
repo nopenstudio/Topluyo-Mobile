@@ -185,6 +185,14 @@ static void capture_and_verify_idle(nui_document *doc, preview_canvas *canvas, n
            name, canvas->shape_count, idle_draws, wake_ms);
 }
 
+static void navigate_reference(nui_document *doc, topluyo_host_state *host, const char *page)
+{
+    topluyo_host_set_kv(host, "ekran isteği", page);
+    CHECK(topluyo_press(doc, "Canlı Olay Düğmesi") == NUI_OK);
+    CHECK(!strcmp(topluyo_host_get_kv(host, "aktif ekran"), page));
+    topluyo_style_page(doc, page, true);
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc > 4 && argc <= 68);
@@ -219,6 +227,9 @@ int main(int argc, char **argv)
     printf("VULKAN_DEVICE %s\n", device->deviceName);
 
     uint64_t clock_ms = 1000;
+    topluyo_style_page(doc, "giriş", true);
+    find(doc, "Önizleme Modu");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-07-giris", &clock_ms);
     click(doc, "Önizleme Modu");
     topluyo_style_page(doc, "sunucular", true);
     find(doc, "Nopen Community");
@@ -227,11 +238,10 @@ int main(int argc, char **argv)
 
     click(doc, "Oluştur");
     topluyo_style_page(doc, "oluştur", true);
-    find(doc, "Oluştur veya katıl");
+    find(doc, "Yeni bir başlangıç");
     find(doc, "Sunucu Oluştur");
     find(doc, "Sohbet Başlat");
     find(doc, "Davet Bağlantısıyla Katıl");
-    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-07-olustur", &clock_ms);
     click(doc, "Sunucu Oluştur");
     find(doc, "Sunucu adı");
     puts("PASS CREATE_NAVIGATION_HAS_ITS_OWN_SCREEN");
@@ -259,11 +269,10 @@ int main(int argc, char **argv)
     CHECK(appearance.y + appearance.height < profile_nav.y);
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-04-profil", &clock_ms);
     click(doc, "Görünüm ve Temalar");
-    find(doc, "Sakin Karbon · Ücretsiz · Aktif Tema");
+    find(doc, "Tema Kartları");
     puts("PASS_PROFILE_APPEARANCE_CONTROL_ABOVE_NAVIGATION");
 
-    click(doc, "Keşfet");
-    topluyo_style_page(doc, "keşfet", true);
+    navigate_reference(doc, &host, "keşfet");
     nui_rect discover_title, discover_search;
     CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Buluşma Noktası"), &discover_title) == NUI_OK);
     CHECK(nui_bounds(nui_document_ui(doc), find(doc, "Topluluk keşfet..."), &discover_search) == NUI_OK);
@@ -327,10 +336,57 @@ int main(int argc, char **argv)
     CHECK(!strcmp(topluyo_host_get_kv(&host, "aktif ekran"), "profil"));
     puts("PASS MOBILE_SHORT_SURFACE_ALL_NAV_TABS_USE_VISIBLE_HIT_TARGET");
 
+    CHECK(nui_document_resize(doc, WIDTH, HEIGHT, SCALE) == NUI_OK);
+    topluyo_host_set_kv(&host, "canlı mod", "0");
+    topluyo_host_set_kv(&host, "oluşturma eylemi", "sunucu");
+    navigate_reference(doc, &host, "oluştur");
+    find(doc, "Görünürlük");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-08-olustur", &clock_ms);
+
+    topluyo_host_set_kv(&host, "aktif sunucu adı", "Nopen Community");
+    navigate_reference(doc, &host, "kanallar");
+    find(doc, "METİN KANALLARI");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-09-kanallar", &clock_ms);
+    CHECK(card_action(doc, "# geliştirme", value) == TOPLUYO_ACTION_CHANNEL);
+
+    topluyo_host_set_kv(&host, "önizleme sunucu boş", "1");
+    navigate_reference(doc, &host, "sunucum");
+    find(doc, "Henüz bir sunucun yok");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-10-sunucum-bos", &clock_ms);
+    CHECK(card_action(doc, "Davet Bağlantısıyla Katıl", value) == TOPLUYO_ACTION_MENU);
+
+    navigate_reference(doc, &host, "yönetim");
+    find(doc, "Sunucuyu Yönet");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-11-yonetim", &clock_ms);
+    CHECK(card_action(doc, "Sunucuyu Sil", value) == TOPLUYO_ACTION_MENU);
+
+    navigate_reference(doc, &host, "arkadaşlar");
+    find(doc, "Kişi Ekle");
+    find(doc, "Elraenn");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-12-arkadaslar", &clock_ms);
+
+    navigate_reference(doc, &host, "temalar");
+    find(doc, "Okyanus Derini");
+    find(doc, "Anlık Arka Plan Bildirimleri");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-13-ayarlar", &clock_ms);
+
+    navigate_reference(doc, &host, "bildirimler");
+    find(doc, "Tümünü okundu yap");
+    find(doc, "Zeynep");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-14-bildirimler", &clock_ms);
+    CHECK(card_action(doc, "Bahsetmeler (@)", value) == TOPLUYO_ACTION_NONE);
+    CHECK(lookup(doc, "Mert") && !lookup(doc, "Zeynep"));
+
+    navigate_reference(doc, &host, "sesli");
+    find(doc, "Seyit Talha");
+    find(doc, "Ayrıl");
+    capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-15-sesli", &clock_ms);
+    puts("PASS REFERENCE_08_15_VULKAN_LAYOUTS_AND_ROUTES");
+
     nui_vk_destroy(vk);
     canvas_close(&canvas);
     nui_document_close(doc);
     topluyo_host_destroy(&host);
-    puts("PASS LAVAPIPE_7_SCREENS_1080x1920_AND_0FPS");
+    puts("PASS LAVAPIPE_15_STATES_1080x1920_AND_0FPS");
     return 0;
 }

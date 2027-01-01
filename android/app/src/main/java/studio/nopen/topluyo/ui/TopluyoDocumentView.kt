@@ -41,6 +41,7 @@ private object NativeTopluyoDocument {
     external fun focusedText(handle: Long): ByteArray
     external fun editText(handle: Long, text: ByteArray, loginField: Boolean, focus: Long): Boolean
     external fun scroll(handle: Long, x: Float, y: Float, delta: Float)
+    external fun powerSave(handle: Long, enabled: Boolean)
     external fun close(handle: Long)
 }
 
@@ -158,6 +159,7 @@ class TopluyoDocumentView(
         worker.post {
             val attached = surface.isValid &&
                 NativeTopluyoDocument.surface(handle, surface, width, height, density) == 0
+            if (attached) NativeTopluyoDocument.powerSave(handle, scriptHost.read("boşta güç tasarrufu") != "0")
             post {
                 if (closed || !active || generation != surfaceGeneration) return@post
                 bound = attached
@@ -250,7 +252,8 @@ class TopluyoDocumentView(
                 }
                 "kart durumu" -> showLoginState(value)
                 "uygulama menüsü" -> menus.show(value)
-                "sunucu menüsü" -> menus.server(value)
+                "sunucu web" -> menus.openServer(value)
+                "sunucu silme onayı" -> menus.confirmDeletion()
                 "davet paylaş" -> menus.shareInvite(value)
             }
         }
@@ -261,6 +264,7 @@ class TopluyoDocumentView(
         worker.post {
             if (scriptHost.menuRoute(page)) {
                 NativeTopluyoDocument.bootstrap(handle)
+                syncDirect()
                 post { schedule() }
             } else {
                 post { showLoginState("Bu işlem için canlı oturum açın.") }
@@ -411,7 +415,10 @@ class TopluyoDocumentView(
             } finally {
                 bytes?.fill(0)
             }
-            if (action == POINTER_UP || action == KEY_DOWN) syncDirect()
+            if (action == POINTER_UP || action == KEY_DOWN) {
+                syncDirect()
+                NativeTopluyoDocument.powerSave(handle, scriptHost.read("boşta güç tasarrufu") != "0")
+            }
             val focus = NativeTopluyoDocument.focusInfo(handle)
             val current = if (focus != 0L && (requestIme || action == KEY_DOWN || action == TEXT_COMMIT)) {
                 NativeTopluyoDocument.focusedText(handle).let { snapshot ->

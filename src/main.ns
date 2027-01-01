@@ -12,7 +12,6 @@ Pencere oluştur Topluyo: {
         1 >> yükselt.
         1 >> genişlet.
         Hayalet >> rol.
-        kapat.
         Fiil oluştur tıkla: {
             Katılım: "katılacak sunucu" >> özel oku.
             (Katılım = "") değil ise { Katılım >> canlı topluluğa katıl. }
@@ -20,6 +19,10 @@ Pencere oluştur Topluyo: {
             (Ekran = "") değil ise {
                 "ekran isteği", "" >> özel yaz.
                 Ekran = "sohbet arama" ise { sohbet aramasını değiştir. }
+                Ekran = "arkadaş isteğini tamamla" ise { arkadaş isteğini tamamla. Ekran: "arkadaşlar". }
+                Ekran = "sunucu kaydet" ise { sunucuyu kaydet. Ekran: "yönetim". }
+                Ekran = "sunucu sil" ise { sunucuyu kaldır. Ekran: "sunucum". }
+                Ekran = "bildirimleri oku" ise { bildirimleri okundu yap. Ekran: "bildirimler". }
                 (Ekran = "sohbet arama") değil ise { Ekran >> sayfayı çiz. }
                 (("giriş aşaması" >> özel oku) = "") değil ise { "başlangıç isteği", "1" >> özel yaz. }
             }
@@ -29,9 +32,20 @@ Pencere oluştur Topluyo: {
                 Sayfa: "kart hedefi" >> özel oku.
                 "kart hedefi", "" >> özel yaz.
                 Aşama = "sahiplik" ise { canlı sahipliği yükle. }
+                Aşama = "bildirimler" ise { bildirimleri al. Aşama: "bildirim yenilendi". }
                 (Aşama = "") değil ise {
-                    (Aşama = "sahiplik") değil ise { Aşama >> başlangıcı sürdür. }
+                    Aşama = "kanal çizimi" ise { "giriş aşaması", "" >> özel yaz. }
+                    (Aşama = "sahiplik") değil ise {
+                        (Aşama = "bildirim yenilendi") değil ise {
+                            (Aşama = "kanal çizimi") değil ise { Aşama >> başlangıcı sürdür. }
+                        }
+                    }
                     Sayfa = "" ise { Sayfa: "aktif ekran" >> özel oku. }
+                    Aşama = "kanallar" ise {
+                        "kart hedefi", Sayfa >> özel yaz.
+                        "giriş aşaması", "kanal çizimi" >> özel yaz.
+                        Sayfa: "".
+                    }
                 }
                 (Sayfa = "") değil ise { Sayfa >> sayfayı çiz. }
                 (("giriş aşaması" >> özel oku) = "") değil ise { "başlangıç isteği", "1" >> özel yaz. }

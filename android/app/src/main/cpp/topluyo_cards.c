@@ -22,11 +22,15 @@ static uint32_t labeled(nui_context *ui, const char *label)
 
 static void color(nui_context *ui, nui_handle node, uint32_t fill, uint32_t border, float radius)
 {
-    if (!node) return;
-    nui_set_style(ui, node, &(nui_style){
-        .mask = NUI_STYLE_BACKGROUND | NUI_STYLE_BORDER | NUI_STYLE_BORDER_WIDTH | NUI_STYLE_RADIUS,
-        .background = fill, .border = border, .border_width = border ? 1 : 0, .radius = radius,
-    });
+    const uint32_t slot = nui_slot(ui, node);
+    if (!slot) return;
+    nui_style style = ui->nodes[slot].style;
+    style.mask |= NUI_STYLE_BACKGROUND | NUI_STYLE_BORDER | NUI_STYLE_BORDER_WIDTH | NUI_STYLE_RADIUS;
+    style.background = fill;
+    style.border = border;
+    style.border_width = border ? 1 : 0;
+    style.radius = radius;
+    nui_set_style(ui, node, &style);
 }
 
 static nui_handle element(nui_context *ui, nui_handle parent, nui_kind kind, nui_rect box)
@@ -74,7 +78,12 @@ static nui_handle icon(nui_context *ui, nui_handle parent, nui_rect box, enum nu
 
 static void foreground(nui_context *ui, nui_handle control, uint32_t fg)
 {
-    nui_set_style(ui, control, &(nui_style){.mask = NUI_STYLE_FOREGROUND, .foreground = fg});
+    const uint32_t slot = nui_slot(ui, control);
+    if (!slot) return;
+    nui_style style = ui->nodes[slot].style;
+    style.mask |= NUI_STYLE_FOREGROUND;
+    style.foreground = fg;
+    nui_set_style(ui, control, &style);
 }
 
 static void pill(nui_context *ui, nui_handle parent, nui_rect box, const char *value,
@@ -96,6 +105,7 @@ static nui_handle button(nui_context *ui, nui_handle parent, nui_rect box, const
         .version = NUI_MODERN_VERSION, .variant = variant,
         .flags = NUI_TEXT_FIT | NUI_TEXT_BOLD, .corner = {15, 15, 15, 15},
     });
+    if (!*value && variant == NUI_GHOST) color(ui, control, 0, 0, 0);
     return control;
 }
 
@@ -244,26 +254,30 @@ static void quick_access(nui_context *ui, nui_handle row, float width, bool prev
 
 static void banner(nui_context *ui, nui_handle row, float width)
 {
-    /* Rounded SDF layers under an 80% mask. Text is painted after the mask. */
-    color(ui, row, 0x1b1125ff, BORDER, 12);
+    /* The landscape is built from retained SDF fields. Foreground text sits
+     * above the dark scrim and stays clear when the surface is resized. */
+    color(ui, row, 0x2b1037ff, BORDER, 12);
     nui_set_appearance(ui, row, &(nui_appearance){
         .version = NUI_MODERN_VERSION, .flags = NUI_ROUND_CLIP, .corner = {12, 12, 12, 12},
     });
-    panel(ui, row, (nui_rect){width * .60f, 6, 112, 112}, 0xd946efff, 0, 56);
-    panel(ui, row, (nui_rect){width * .60f + 3, 10, 106, 106}, 0x331438ff, 0, 53);
-    panel(ui, row, (nui_rect){width * .44f, 87, width * .55f, 40}, 0x6b1b77ff, 0, 25);
-    panel(ui, row, (nui_rect){width * .67f, 67, width * .42f, 62}, 0x440e52ff, 0, 31);
-    for (unsigned i = 0; i < 42; ++i) {
-        const float x = width * i / 42, w = width / 42 + 1;
-        const float hill = 96 - 20 * sinf(x / width * 2.8f) - 10 * sinf(x / width * 10.0f);
-        const float ridge = 103 + 5 * sinf(x / width * 12.0f + 1.7f);
-        panel(ui, row, (nui_rect){x, hill, w, 118 - hill}, 0x1f102aff, 0, 3);
-        panel(ui, row, (nui_rect){x, ridge, w, 2}, 0xbe2ad1ff, 0, 1);
+    const float sun = fminf(140, width * .35f), sun_x = width * .60f;
+    const nui_handle eclipse = panel(ui, row, (nui_rect){sun_x, 24, sun, sun}, 0xed3effff, 0, sun / 2);
+    nui_glow(ui, eclipse, 0xe12cfdff, 24);
+    panel(ui, row, (nui_rect){sun_x + 2, 26, sun - 4, sun - 4}, 0x30123cff, 0, sun / 2 - 2);
+    for (unsigned i = 0; i < 88; ++i) {
+        const float f = (float)i / 88.f, x = width * f, w = width / 88.f + 1;
+        const float hill = 98 - 16 * sinf(f * 3.9f) - 11 * sinf(f * 9.4f) + 4 * sinf(f * 24.f);
+        const float ridge = 106 + 8 * sinf(f * 12.0f + 1.2f) - 5 * f;
+        panel(ui, row, (nui_rect){x, hill, w, 126 - hill}, 0x1b112bff, 0, 2);
+        panel(ui, row, (nui_rect){x, ridge - 2, w, 6}, 0x5d196dff, 0, 2);
+        panel(ui, row, (nui_rect){x, ridge, w, 2}, 0xe632f6ff, 0, 1);
     }
-    panel(ui, row, (nui_rect){1, 1, width - 2, 116}, 0x080a10cc, 0, 11);
-    label(ui, row, (nui_rect){17, 15, width - 34, 29}, "Toplulukların", 23, TEXT, true, false);
-    label(ui, row, (nui_rect){17, 42, width - 34, 30}, "Buluşma Noktası", 23, TEXT, true, false);
-    label(ui, row, (nui_rect){17, 78, width - 34, 25}, "İlgi alanlarına uygun topluluklara katıl.", 14, MUTED, false, false);
+    panel(ui, row, (nui_rect){1, 1, width - 2, 117}, 0x080a10cc, 0, 11);
+    label(ui, row, (nui_rect){23, 13, width - 46, 29}, "Toplulukların", 23, TEXT, true, false);
+    label(ui, row, (nui_rect){23, 39, width - 46, 29}, "Buluşma Noktası", 23, TEXT, true, false);
+    label(ui, row, (nui_rect){23, 71, width - 47, 19},
+          "İlgi alanlarına uygun sunuculara katıl,", 13, MUTED, false, false);
+    label(ui, row, (nui_rect){23, 91, width - 47, 19}, "topluluğunu büyüt.", 13, MUTED, false, false);
 }
 
 static void discovery_banner(nui_context *ui)
@@ -328,6 +342,8 @@ static void code_reaction(nui_context *ui, nui_handle row, float x, enum nui_pat
     icon(ui, reaction, (nui_rect){6, 5, 13, 13}, glyph);
     label(ui, reaction, (nui_rect){24, 1, 17, 21}, count, 12, TEXT, true, true);
 }
+
+#include "topluyo_reference_rows.inc"
 
 static void row_card(nui_context *ui, nui_node *item, const char *page, float width, bool preview)
 {
@@ -403,6 +419,7 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
         .version = NUI_MODERN_VERSION, .flags = NUI_ROUND_CLIP, .corner = {12, 12, 12, 12},
     });
     color(ui, row, filters || quick || chat ? 0 : CARD, filters || quick || chat ? 0 : *badge ? ACCENT : BORDER, 12);
+    if (reference_content(ui, row, page, title, body, width, preview, id)) return;
     if (quick) {
         quick_access(ui, row, width, preview);
     } else if (filters) {
@@ -483,12 +500,26 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
         chat_message(ui, row, width, title, body, preview);
     } else if (directory || dm || friends) {
         const float side = directory && !discover ? 46 : 34;
-        nui_handle avatar = panel(ui, row, (nui_rect){12, (height - side) * .5f, side, side},
-            entry && entry->glyph == NUI_PATH_ICON_SMILE ? STRONG : ICON_BG, BORDER, dm || friends ? side * .5f : 10);
-        icon(ui, avatar, (nui_rect){7, 7, side - 14, side - 14},
-             entry ? entry->glyph : directory ? NUI_PATH_ICON_GRID : NUI_PATH_ICON_USER);
-        live_avatar(ui, avatar, preview, dm || friends, id);
-        if ((preview && (dm || friends)) || (friends && is(body, "Çevrimiçi")))
+        const float avatar_y = (height - side) * .5f;
+        if (friends && preview) {
+            const unsigned accent = is(title, "Elraenn") ? 0 : is(title, "Mert") ? 1 : is(title, "Zeynep") ? 2 : 3;
+            reference_avatar(ui, row, 12, avatar_y, side, accent);
+            icon(ui, row, (nui_rect){width - 45, 19, 20, 20}, NUI_PATH_ICON_DOCUMENT);
+        } else {
+            nui_handle avatar = panel(ui, row, (nui_rect){12, avatar_y, side, side},
+                entry && entry->glyph == NUI_PATH_ICON_SMILE ? STRONG : ICON_BG, BORDER, dm || friends ? side * .5f : 10);
+            if (preview && is(title, "Nopen Community")) {
+                label(ui, avatar, (nui_rect){5, 0, side - 10, side}, "N", side * .76f, TEXT, true, true);
+                panel(ui, avatar, (nui_rect){side * .71f, side * .20f, side * .085f, side * .60f},
+                      0xe3363fff, 0, 1.2f);
+            } else {
+                icon(ui, avatar, (nui_rect){7, 7, side - 14, side - 14},
+                     entry ? entry->glyph : directory ? NUI_PATH_ICON_GRID : NUI_PATH_ICON_USER);
+            }
+            live_avatar(ui, avatar, preview, dm || friends, id);
+        }
+        const bool friend_online = friends && !strncmp(body, "Çevrimiçi", sizeof("Çevrimiçi") - 1);
+        if ((preview && dm) || friend_online)
             panel(ui, row, (nui_rect){12 + side - 8, (height + side) * .5f - 9, 9, 9}, ONLINE, CANVAS, 4.5f);
         float x = side + 25;
         const char *time = read_time;
@@ -510,7 +541,8 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
             panel(ui, row, (nui_rect){x, baseline + 5, 7, 7}, ONLINE, 0, 3.5f);
             x += 13;
         }
-        label(ui, row, (nui_rect){x, baseline, width - x - end, 18}, body, directory ? 12 : 13, MUTED, false, false);
+        label(ui, row, (nui_rect){x, baseline, width - x - end, 18}, body, directory ? 12 : 13,
+              friend_online ? ONLINE : MUTED, false, false);
         if (discover && preview)
             button(ui, row, (nui_rect){width - 61, 18, 52, 26}, "Katıl", "Topluluğa Katıl", NUI_PRIMARY);
         else if (discover && id)
@@ -531,6 +563,21 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
             }
         }
     } else if ((is(page, "kanallar") || is(page, "sunucum")) && !strncmp(title, "# ", 2)) {
+        if (is(page, "kanallar")) {
+            reference_row(ui, row, 41, true);
+            icon(ui, row, (nui_rect){13, 11, 17, 17}, NUI_PATH_ICON_GRID);
+            if (preview && *body) pill(ui, row, (nui_rect){width - 39, 11, 27, 20}, body, STRONG, 0, TEXT);
+            if (preview && is(title, "# geliştirme")) color(ui, row, CARD, 0x763586ff, 12);
+            label(ui, row, (nui_rect){40, 4, width - 94, 33}, title, 14, TEXT,
+                  preview && is(title, "# geliştirme"), false);
+            if (preview) button(ui, row, (nui_rect){0, 0, width, 41}, title, "Kanal Aç", NUI_GHOST);
+            else live_button(ui, row, (nui_rect){0, 0, width, 41}, title, "Kanal Aç", id, NUI_GHOST);
+            const uint32_t hit = ui->nodes[nui_slot(ui, row)].last;
+            color(ui, ui->nodes[hit].id, 0, 0, 0);
+            foreground(ui, ui->nodes[hit].id, 0);
+            if (!*body) icon(ui, row, (nui_rect){width - 29, 13, 13, 13}, NUI_PATH_ICON_CHEVRON_RIGHT);
+            return;
+        }
         if (preview) button(ui, row, (nui_rect){9, 4, width - 18, height - 8}, title, "Kanal Aç", NUI_GHOST);
         else live_button(ui, row, (nui_rect){9, 4, width - 18, height - 8}, title, "Kanal Aç", id, NUI_GHOST);
         icon(ui, row, (nui_rect){width - 26, (height - 14) * .5f, 14, 14}, NUI_PATH_ICON_CHEVRON_RIGHT);
@@ -563,9 +610,9 @@ static void brand(nui_context *ui, const char *page, bool preview)
     const uint32_t slot = labeled(ui, "Marka Adı");
     if (!slot) return;
     nui_node *node = &ui->nodes[slot];
-    const bool chat = is(page, "sohbet");
-    nui_set_visible(ui, node->id, !chat);
-    if (chat) return;
+    const bool hidden = is(page, "sohbet") || detail_page(page);
+    nui_set_visible(ui, node->id, !hidden);
+    if (hidden) return;
     nui_rect bounds;
     if (nui_bounds(ui, node->id, &bounds) != NUI_OK || bounds.width < 150 || bounds.height < 20) return;
     const uint32_t divider = labeled(ui, "Marka Bölüm Adı");
@@ -574,6 +621,8 @@ static void brand(nui_context *ui, const char *page, bool preview)
         fabsf(ui->nodes[divider].position.width - fmaxf(28, bounds.width - 261)) < .01f) {
         nui_set_visible(ui, ui->nodes[divider].id, is(page, "keşfet"));
         nui_set_visible(ui, ui->nodes[live].id, !preview);
+        const uint32_t create = labeled(ui, "Oluştur Bölüm Adı");
+        if (create) nui_set_visible(ui, ui->nodes[create].id, is(page, "oluştur"));
         return;
     }
     while (node->first) nui_node_destroy(ui, ui->nodes[node->first].id);
@@ -583,7 +632,11 @@ static void brand(nui_context *ui, const char *page, bool preview)
     node->kind = NUI_PANEL;
     nui_handle mark = panel(ui, node->id, (nui_rect){4, 0, size, size}, STRONG, 0, 9);
     icon(ui, mark, (nui_rect){4, 4, size - 8, size - 8}, NUI_PATH_ICON_SMILE);
-    label(ui, node->id, (nui_rect){size + 13, 0, 102, size}, "Topluyo", 25, TEXT, true, false);
+    label(ui, node->id, (nui_rect){size + 13, 0, 102, size}, "Topluyo", 24, TEXT, true, false);
+    const nui_handle creator = panel(ui, node->id, (nui_rect){size + 11, 0, 105, size}, CANVAS, 0, 0);
+    nui_set_access_label(ui, creator, "Oluştur Bölüm Adı", sizeof("Oluştur Bölüm Adı") - 1);
+    label(ui, creator, (nui_rect){2, 0, 100, size}, "Oluştur", 20, TEXT, true, false);
+    nui_set_visible(ui, creator, is(page, "oluştur"));
     const float label_width = fmaxf(28, bounds.width - 261);
     const nui_handle section = panel(ui, node->id, (nui_rect){150, 1, label_width, size - 2}, 0, 0, 0);
     nui_set_access_label(ui, section, "Marka Bölüm Adı", sizeof("Marka Bölüm Adı") - 1);
@@ -722,7 +775,7 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
     const uint32_t search = labeled(ui, "Sunucu Arama");
     if (search) {
         const char *hint = is(page, "keşfet") ? "Topluluk keşfet..." :
-            is(page, "sohbet") ? "Sohbette ara..." :
+            is(page, "sohbet") ? "Sohbette ara..." : is(page, "kanallar") ? "Kanal ara..." :
             is(page, "dm") || is(page, "arkadaşlar") ? "Mesaj veya kişi ara..." : "Sunucu ara...";
         nui_set_placeholder(ui, ui->nodes[search].id, hint, (uint32_t)strlen(hint));
     }
@@ -748,10 +801,19 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
     if (nui_bounds(ui, list->id, &bounds) != NUI_OK || bounds.width < 140) return;
     const uint32_t footer = labeled(ui, is(page, "sohbet") ? "Sohbet İşlemleri" : "Alt Menü");
     nui_rect footer_box;
-    if (footer && nui_bounds(ui, ui->nodes[footer].id, &footer_box) == NUI_OK) {
-        bounds.height = fmaxf(0, footer_box.y - bounds.y - 5);
-        nui_place(ui, list->id, &bounds);
-    }
+    float foot = ui->height - 13;
+    if (footer && !(ui->nodes[footer].modern.flags & NUI_HIDDEN) &&
+        nui_bounds(ui, ui->nodes[footer].id, &footer_box) == NUI_OK) foot = footer_box.y - 5;
+    detail_chrome(ui, page, preview, list);
+    if (detail_page(page)) bounds.y = is(page, "kanallar") ? 111 : is(page, "sesli") ? 84 : 66;
+    if (is(page, "kanallar") && search)
+        nui_place(ui, ui->nodes[search].id, &(nui_rect){bounds.x, 65, bounds.width, 36});
+    reference_forms(ui, page, &bounds, foot, preview);
+    if (is(page, "sunucum") && list->first &&
+        (is(ui->nodes[list->first].text, "Henüz bir sunucun yok") ||
+         is(ui->nodes[list->first].label, "Henüz bir sunucun yok"))) bounds.y = 141;
+    bounds.height = fmaxf(0, foot - bounds.y);
+    nui_place(ui, list->id, &bounds);
     if (is(page, "sohbet")) chat_controls(ui, bounds);
     color(ui, list->id, CANVAS, 0, 0);
     nui_layout_options layout = list->layout;
@@ -819,6 +881,10 @@ static bool matches_text(nui_context *ui, const nui_node *node, const char *quer
 static bool matches_filter(nui_context *ui, const nui_node *card, const char *filter)
 {
     const char *title = card->label;
+    if (is(filter, "Bahsetmeler (@)")) return is(title, "Bildirim Bahsetme");
+    if (is(filter, "Davetler")) return is(title, "Bildirim Davet");
+    if (is(filter, "Çevrimiçi")) return matches_text(ui, card, "çevrimiçi") && !is(title, "Arkadaş İsteği");
+    if (is(filter, "İstekler")) return is(title, "Arkadaş İsteği");
     if (is(filter, "Okunmamış")) return card->style.border == ACCENT;
     if (is(filter, "Sabitlenen")) {
         for (uint32_t child = card->first; child; child = ui->nodes[child].next)
@@ -837,26 +903,31 @@ void topluyo_search_cards(nui_document *document)
     if (!ui) return;
     const uint32_t list = labeled(ui, "Ekran İçeriği"), search = labeled(ui, "Sunucu Arama");
     if (!list || !search) return;
-    if (ui->nodes[search].modern.flags & NUI_HIDDEN) {
+    const bool only_filter = labeled(ui, "Bildirim Süzgeci") || labeled(ui, "Arkadaş Süzgeci");
+    if ((ui->nodes[search].modern.flags & NUI_HIDDEN) && !only_filter) {
         const uint32_t empty = labeled(ui, "Arama Boş Durumu");
         if (empty) nui_node_destroy(ui, ui->nodes[empty].id);
         for (uint32_t row = ui->nodes[list].first; row; row = ui->nodes[row].next)
             nui_set_visible(ui, ui->nodes[row].id, 1);
         return;
     }
-    const char *query = ui->nodes[search].text;
+    const char *query = only_filter ? "" : ui->nodes[search].text;
     while (*query == ' ' || *query == '\t') ++query;
     const char *filter = "";
     for (uint32_t i = 1; i < NUI_SLOTS; ++i)
         if (ui->nodes[i].id && is(ui->nodes[i].label, "Kart Filtresi") &&
             ui->nodes[i].modern.variant == NUI_PRIMARY) filter = ui->nodes[i].text;
+    const bool channel_search = labeled(ui, "Kanal Başlığı") != 0;
     uint32_t results = 0, empty = 0;
     for (uint32_t row = ui->nodes[list].first; row; row = ui->nodes[row].next) {
         nui_node *card = &ui->nodes[row];
         const char *title = card->label;
         if (is(title, "Arama Boş Durumu")) { empty = row; continue; }
-        if (is(title, "Hızlı Erişim") || is(title, "Tümü") || title[0] == '#' || title[0] == '@' ||
-            is(title, "Sesli Sohbet")) continue;
+        if (is(title, "Hızlı Erişim") || is(title, "Tümü") || is(title, "Arkadaş Süzgeci") ||
+            is(title, "Bildirim Süzgeci") || (title[0] == '#' && !channel_search) ||
+            title[0] == '@' || is(title, "Sesli Sohbet") || is(title, "Kanal Başlığı") ||
+            is(title, "Metin Kanalları") || is(title, "Sesli Odalar") ||
+            is(title, "Arkadaşlar") || !strncmp(title, "Bekleyen İstekler", 18)) continue;
         const bool found = matches_text(ui, card, query) && matches_filter(ui, card, filter);
         nui_set_visible(ui, card->id, found);
         if (found) ++results;

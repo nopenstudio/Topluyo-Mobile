@@ -68,7 +68,17 @@ static nui_status tap(nui_document *doc, const char *title)
     return nui_document_input(doc, &in);
 }
 
-static void click(nui_document *doc, const char *title) { CHECK(tap(doc, title) == NUI_OK); }
+static void click(nui_document *doc, const char *title)
+{
+    const nui_status status = tap(doc, title);
+    if (status != NUI_OK) {
+        const char *error = nui_document_error(doc);
+        const char *code = strstr(error, "E_TIMEOUT") ? "E_TIMEOUT" : strstr(error, "E_RESOURCE") ?
+            "E_RESOURCE" : "[GIZLI]";
+        fprintf(stderr, "Control event failed: %s (status=%d, %s)\n", title, status, code);
+    }
+    CHECK(status == NUI_OK);
+}
 
 static void enter_text(nui_document *doc, const char *label, const char *text)
 {
@@ -195,8 +205,7 @@ int main(int argc, char **argv)
     puts("PASS LIVE_BOOTSTRAP_SEPARATE_DOCUMENT_EVENTS");
     if (empty_account) {
         click(doc, "Sunucum");
-        find_exact(doc, "Henüz bir sunucunuz yok");
-        find_exact(doc, "Sunucu Oluştur");
+        find_exact(doc, "Henüz bir sunucun yok");
         CHECK(count_exact(doc, "# geliştirme · 42 çevrimiçi") == 0);
         click(doc, "DM");
         find_exact(doc, "Arkadaşlar (0)");
@@ -229,6 +238,7 @@ int main(int argc, char **argv)
     click(doc, "Sunucum");
     find_exact(doc, "Nopen Canlı Sunucu · 11 üye · 2 istek");
     click(doc, "Canlı");
+    click(doc, "Canlı");
     find_exact(doc, "# geliştirme |#123");
     find_exact(doc, "Sunucu Ölçümleri · 11|2|1|2");
     find_exact(doc, "Etkinlik (Son 24 Saat) · Henüz veri yok");
@@ -255,7 +265,11 @@ int main(int argc, char **argv)
     topluyo_host_set_kv(&host, "kart hedefi", "kanallar");
     topluyo_host_set_kv(&host, "giriş aşaması", "kanallar");
     click(doc, "Canlı");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "kanal çizimi"));
+    puts("PASS SELECTED_SERVER_CHANNEL_FETCH_SEPARATE_FROM_RENDER");
+    click(doc, "Canlı");
     find_exact(doc, "# genel |#124");
+    find_exact(doc, "Sesli Oda · Çalışma Odası |#125");
     puts("PASS_SELECTED_LIVE_SERVER_LOADS_ITS_OWN_CHANNELS");
     topluyo_host_set_kv(&host, "aktif sunucu", "42");
     topluyo_host_set_kv(&host, "aktif sunucu adı", "Nopen Canlı Sunucu");
@@ -322,7 +336,7 @@ int main(int argc, char **argv)
     click(doc, "Oluştur +");
     click(doc, "Sunucu Oluştur");
     enter_text(doc, "Sunucu adı", "Yeni E2E Sunucusu");
-    click(doc, "Devam Et");
+    click(doc, "Sunucuyu Oluştur");
     CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "başlangıç"));
     click(doc, "Canlı");
     click(doc, "Canlı");
@@ -361,6 +375,24 @@ int main(int argc, char **argv)
     CHECK(nui_document_input(doc, &(nui_input){.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER}) == NUI_OK);
     CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Arkadaş isteği işlendi."));
     puts("PASS_FRIEND_FORM_ENTER_RESOLVES_NUMERIC_USER_ID");
+
+    topluyo_host_set_kv(&host, "ekran isteği", "yönetim");
+    click(doc, "Canlı");
+    enter_text(doc, "Nopen Canlı Sunucu", "Yeni Sunucu Adı");
+    topluyo_host_set_kv(&host, "ekran isteği", "sunucu kaydet");
+    click(doc, "Canlı");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Sunucu bilgileri kaydedildi."));
+    puts("PASS_OWNED_SERVER_EDIT_NUMERIC_ID_AND_EXISTING_ICON");
+
+    topluyo_host_set_kv(&host, "ekran isteği", "bildirimler");
+    click(doc, "Canlı");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "bildirimler"));
+    click(doc, "Canlı");
+    find_exact(doc, "Bildirim · Bahsetme|Test bildirimi|||bahsetme|0");
+    topluyo_host_set_kv(&host, "ekran isteği", "bildirimleri oku");
+    click(doc, "Canlı");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "bildirimler"));
+    puts("PASS_LIVE_NOTIFICATIONS_LIST_AND_MARK_ALL");
 
     nui_document_close(doc);
     topluyo_host_destroy(&host);

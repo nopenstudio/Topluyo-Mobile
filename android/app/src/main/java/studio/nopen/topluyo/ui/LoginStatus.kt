@@ -28,6 +28,10 @@ internal object LoginStatus {
         "Profil güncellendi.",
         "Hata: Profil değişikliği tamamlanamadı.",
         "Sesli oda bu önizlemede kullanılamıyor.",
+        "Önizleme değişiklikleri sunucuya gönderilmez.",
+        "Sunucu bilgileri kaydedildi.",
+        "Sunucu kaydedilemedi. Adı, ikonu ve yetkinizi kontrol edin.",
+        "Sunucu silindi.", "Sunucu silinemedi.",
         "Arkadaş isteği işlendi.", "Arkadaş isteği gönderilemedi.",
     )
 

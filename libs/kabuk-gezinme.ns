@@ -11,13 +11,12 @@ Fiil oluştur ekranı sıfırla: {
     "Yapım Formu" >> alanı kapat.
     "Sunucu Arama" >> alanı kapat.
     "Kanal Geçişi" >> alanı kapat.
-    "Sunucu Oluşturma Çağrısı" >> alanı kapat.
     "Temalara Git" >> alanı kapat.
     "Profil Kimliği" >> alanı kapat.
     "Profil Kimliği" >> alanı temizle.
     "Profil Eylemleri" >> alanı kapat.
     "Profil Düzenleme Formu" >> alanı kapat.
-    "Kilitli Tema" >> alanı kapat.
+    "Yönetim Formu" >> alanı kapat.
     "Sohbet İşlemleri" >> alanı kapat.
     "Kanallara Dön" >> alanı kapat.
     "Ek Bilgisi" >> alanı kapat.

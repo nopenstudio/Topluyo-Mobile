@@ -239,6 +239,9 @@ Fiil oluştur canlı sahipliği yükle: {
                             İlk Ad: Öğe, "name", "" >> yazı alan. // @wire
                             "sahip sunucu", (İlk Kimlik >> Metin'deki tamı yaz) >> özel yaz.
                             "sahip sunucu adı", İlk Ad >> özel yaz.
+                            "sahip sunucu takma", (Öğe, "nick", "" >> yazı alan) >> özel yaz. // @wire
+                            "sahip sunucu açıklaması", (Öğe, "description", "" >> yazı alan) >> özel yaz. // @wire
+                            "sahip sunucu görseli", (Öğe, "image", "" >> yazı alan) >> özel yaz. // @wire
                             Üye: Öğe, "readonly_member_count", 0 >> tam alan. // @wire
                             İstek: Öğe, "readonly_joinlist_count", 0 >> tam alan. // @wire
                             "sahip üye sayısı", (Üye >> Metin'deki tamı yaz) >> özel yaz.
@@ -358,6 +361,17 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                         {
                             Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
                             Kabul: Öğe, "accept", 0 >> tam alan. // @wire
+                            Yön: Öğe, "direction", 0 >> tam alan. // @wire
+                            Kabul = 0 ise {
+                                Yön = -1 ise {
+                                    Ad: Öğe, "name", "Arkadaş" >> yazı alan. // @wire
+                                    Takma: Öğe, "nick", "" >> yazı alan. // @wire
+                                    İstek Kimliği: Öğe, "id", 0 >> tam alan. // @wire
+                                    Alan Adı, "Arkadaş İsteği · " + Ad + "|@" + Takma + " |#" +
+                                        (İstek Kimliği >> Metin'deki tamı yaz) >> satır ekle.
+                                    Eklenen: Eklenen + 1.
+                                }
+                            }
                             Kabul = 1 ise {
                                 Kişi: Öğe, "nick", "Arkadaş" >> yazı alan. // @wire
                                 Durum: "Çevrimdışı".
@@ -415,7 +429,11 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
         }
     }
 
-    Bölüm = "kanallar" ise {
+    Sesli Dahil: 0.
+    Kanal Bölümü: "" + Bölüm.
+    Bölüm = "kanal listesi" ise { Sesli Dahil: 1. Kanal Bölümü: "kanallar". }
+    Kanal Bölümü = "kanallar" ise {
+        Sesli Satır Sayısı: 0.
         Veri: "sunucu veri" >> özel oku.
         (Veri = "") değil ise {
             Kök: Veri >> JSON'daki ayrıştır.
@@ -433,9 +451,20 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                                 Alan Adı, "# " + Ad + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                                 Eklenen: Eklenen + 1.
                             }
+                            Sesli Dahil = 1 ise {
+                                Tür = 2 ise {
+                                    Sesli Satır Sayısı = 0 ise { Alan Adı, "Sesli Odalar" >> satır ekle. }
+                                    Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                                    Alan Adı, "Sesli Oda · " + Ad + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
+                                    Sesli Satır Sayısı: Sesli Satır Sayısı + 1.
+                                    Eklenen: Eklenen + 1.
+                                }
+                            }
                         }
                         Öğe >> JSON'daki kapat.
-                        ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
+                        Kalan Oda: Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı.
+                        Eklenen = 32 ise { Kalan Oda: 0. }
+                        (Kalan Oda = 0) değil ise tekrarla.
                     }
                 }
                 Kuyruk >> Koleksiyon'daki kapat.

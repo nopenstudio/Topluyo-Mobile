@@ -1,0 +1,17 @@
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur temaları göster: {
+    "Alt Menü" >> alanı kapat.
+    "Ekran İçeriği", "Görünüm ve Temalar" >> satır ekle.
+    "Ekran İçeriği", "Tema Kartları" >> satır ekle.
+    "Ekran İçeriği", "Bildirim ve Bağlantı" >> satır ekle.
+    Bildirim: "arka plan bildirimi" >> özel oku.
+    Pil: "pil muafiyeti" >> özel oku.
+    Tasarruf: "boşta güç tasarrufu" >> özel oku.
+    "Ekran İçeriği", "Bağlantı Tercihleri · " + Bildirim + "|" + Pil + "|" + Tasarruf >> satır ekle.
+    "Ekran İçeriği", "Hesap" >> satır ekle.
+    Takma: "kullanıcı takma" >> özel oku.
+    (canlı mod mu) = 0 ise { Takma: "nopenstudio". }
+    "Ekran İçeriği", "Hesap İşlemleri · " + Takma >> satır ekle.
+}

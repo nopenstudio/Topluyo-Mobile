@@ -1,0 +1,81 @@
+kat "topluyocanlı".
+kat "bildirim".
+
+Fiil oluştur bildirimleri al: {
+    Adres: "api adresi" >> özel oku.
+    Adres = "" ise { Adres: sunucu adresi. }
+    Yanıt: Adres, ("oturum anahtarı" >> özel oku), "/!api/notification/list", "{}" >> hesap isteği. // @wire
+    "bildirim verisi", Yanıt₂ >> özel yaz.
+    "bildirim yüklendi", "1" >> özel yaz.
+    "giriş aşaması", "" >> özel yaz.
+}
+
+Fiil oluştur bildirimleri okundu yap: {
+    "önizleme bildirim okundu", "1" >> özel yaz.
+    (canlı mod mu) = 1 ise {
+        Adres: "api adresi" >> özel oku.
+        Adres = "" ise { Adres: sunucu adresi. }
+        Yanıt: Adres, ("oturum anahtarı" >> özel oku), "/!api/notification/read/all", "{}" >> hesap isteği. // @wire
+        Kök: Yanıt₂ >> JSON'daki ayrıştır.
+        Sonuç: Kök, 0 >> toplu sonuç.
+        (Sonuç >> başarılı sonuç mu) = 1 ise { "bildirim yüklendi", "" >> özel yaz. }
+        Sonuç >> sonuç kapat.
+        Kök >> JSON'daki kapat.
+    }
+}
+
+Fiil oluştur bildirimleri göster: {
+    "Alt Menü" >> alanı kapat.
+    "Ekran İçeriği", "Bildirim Süzgeci" >> satır ekle.
+    Canlı: canlı mod mu.
+    Canlı = 0 ise {
+        Okundu: "önizleme bildirim okundu" >> özel oku.
+        "Ekran İçeriği", "Bildirim · Mert|sizi #geliştirme kanalında bahsetti.|@nopenstudio yeni Vulkan APK telefonumda açıldı!|2 dk önce|bahsetme|" + Okundu >> satır ekle.
+        "Ekran İçeriği", "Bildirim · Zeynep|mesajınıza yanıt verdi.|Yeni bildirim çekmecesi çok temiz olmuş.|14 dk önce|yanıt|" + Okundu >> satır ekle.
+        "Ekran İçeriği", "Bildirim · Emre|size arkadaşlık isteği gönderdi.||1 sa önce|davet|1" >> satır ekle.
+        "Ekran İçeriği", "Bildirim · Nopen Community|#duyurular|Topluyo Mobile v0.2.0 test sürümü yayında.|Dün|duyuru|1" >> satır ekle.
+    }
+    Canlı = 1 ise {
+        Yüklendi: "bildirim yüklendi" >> özel oku.
+        Yüklendi = "" ise {
+            "Ekran İçeriği", "Bildirimler yükleniyor…" >> satır ekle.
+            "giriş aşaması", "bildirimler" >> özel yaz.
+            "başlangıç isteği", "1" >> özel yaz.
+        }
+        (Yüklendi = "") değil ise {
+            Kök: ("bildirim verisi" >> özel oku) >> JSON'daki ayrıştır.
+            Sonuç: Kök, 0 >> toplu sonuç.
+            (Sonuç >> başarılı sonuç mu) = 1 ise {
+                Kuyruk: (Sonuç, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
+                Sayı: Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı.
+                Gösterilen: 0.
+                Sayı = 0 ise { "Ekran İçeriği", "Yeni bildirim yok." >> satır ekle. }
+                (Sayı = 0) değil ise {
+                    {
+                        Öğe: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                        Tip: Öğe, "type", "" >> yazı alan. // @wire
+                        Başlık: "Bildirim".
+                        Filtre: "diğer".
+                        Tip = "mention" ise { Başlık: "Bahsetme". Filtre: "bahsetme". } // @wire
+                        Tip = "friend_join" ise { Başlık: "Arkadaşlık isteği". Filtre: "davet". } // @wire
+                        İleti: Öğe, "text", "" >> yazı alan. // @wire
+                        İleti: İleti, "|", "/" >> Metin'deki değiştir.
+                        Okundu: (Öğe, "readed", 0 >> tam alan) >> Metin'deki tamı yaz. // @wire
+                        "Ekran İçeriği", "Bildirim · " + Başlık + "|" + İleti + "|||" + Filtre + "|" + Okundu >> satır ekle.
+                        Öğe >> JSON'daki kapat.
+                        Gösterilen: Gösterilen + 1.
+                        Kalan: Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı.
+                        Gösterilen = 24 ise { Kalan: 0. }
+                        (Kalan = 0) değil ise tekrarla.
+                    }
+                }
+                Kuyruk >> Koleksiyon'daki kapat.
+            }
+            (Sonuç >> başarılı sonuç mu) = 0 ise {
+                "Ekran İçeriği", "Bildirimler alınamadı." >> satır ekle.
+            }
+            Sonuç >> sonuç kapat.
+            Kök >> JSON'daki kapat.
+        }
+    }
+}
