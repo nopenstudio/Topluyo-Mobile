@@ -910,6 +910,10 @@ void topluyo_style_page(nui_document *document, const char *page, bool preview)
     reference_search(ui, page);
     brand(ui, page, preview);
     if (is(page, "giriş")) login_layout(ui);
+    else {
+        const uint32_t login_brand = labeled(ui, "Giriş Referans Çizimi");
+        if (login_brand) nui_node_destroy(ui, ui->nodes[login_brand].id);
+    }
     tab(ui, "Sunucularım Sekmesi", is(page, "sunucular"));
     tab(ui, "Sunucum Sekmesi", is(page, "sunucum"));
     tab(ui, "Mesajlar Sekmesi", is(page, "dm"));

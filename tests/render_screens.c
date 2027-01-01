@@ -236,7 +236,7 @@ static void check_login_tabs(nui_document *doc, bool email_active)
     CHECK(other.paint.explicit_style.background == 0);
     CHECK(selected.paint.explicit_style.border_width == 0 && other.paint.explicit_style.border_width == 0);
     CHECK(!selected.paint.base.item.focused && !other.paint.base.item.focused);
-    CHECK(read_control(doc, "Giriş Formu").paint.explicit_style.radius == 16);
+    CHECK(read_control(doc, "Giriş Ekranı").paint.explicit_style.radius == 16);
     CHECK(!lookup(doc, "Google ile Giriş Yap") && !lookup(doc, "Parolamı Unuttum"));
 }
 

@@ -47,87 +47,80 @@ Fiil oluştur parolayla bağlan: {
 
 // @arayüz
     Kart oluştur Giriş Ekranı: {
-        435 >> yükselt.
-        Kart oluştur Giriş Formu: {
-            405 >> yükselt.
-            16 >> iç boşluk.
-            12 >> boşluk.
-            Satır oluştur Giriş Seçenekleri: {
-                44 >> yükselt.
-                Düğme oluştur Hesap Sekmesi: {
-                    "E-posta & Parola" >> metin.
-                    Fiil oluştur tıkla: {
-                        "Oturum Anahtarı" >> alanı temizle.
-                        "Cihaz Girişi" >> alanı kapat.
-                        "Hesap Girişi" >> alanı aç.
-                    }
-                }
-                Düğme oluştur Cihaz Sekmesi: {
-                    "Oturum Anahtarı" >> metin.
-                    Fiil oluştur tıkla: {
-                        "Hesap Parolası" >> alanı temizle.
-                        "Hesap Girişi" >> alanı kapat.
-                        "Cihaz Girişi" >> alanı aç.
-                    }
-                }
-            }
-            Kart oluştur Hesap Girişi: {
-                210 >> yükselt.
-                6 >> boşluk.
-                Metin oluştur E Posta Etiketi: { "E-posta" >> metin. }
-                Metin Girişi oluştur E Posta Adresi: { "E-posta adresi" >> metin. }
-                Metin oluştur Parola Etiketi: { "Parola" >> metin. }
-                Satır oluştur Parola Kutusu: {
-                    46 >> yükselt.
-                    Şifre Girişi oluştur Hesap Parolası: { "Parola" >> metin. }
-                }
-                Düğme oluştur Hesapla Bağlan: {
-                    "Giriş Yap" >> metin.
-                    Birincil >> rol.
-                    Fiil oluştur tıkla: {
-                        Giriş Sonucu: parolayla bağlan.
-                        Giriş Sonucu = 1 ise {
-                            "Canlı Olay Düğmesi" >> alanı aç.
-                            "sunucular" >> sayfayı çiz.
-                            "başlangıç isteği", "1" >> özel yaz.
-                        }
-                    }
-                }
-            }
-            Kart oluştur Cihaz Girişi: {
-                210 >> yükselt.
-                6 >> boşluk.
-                kapat.
-                Metin oluştur Giriş Başlığı: { "Oturum anahtarı" >> metin. }
-                Satır oluştur Anahtar Kutusu: {
-                    46 >> yükselt.
-                    Şifre Girişi oluştur Oturum Anahtarı: { "Oturum anahtarı" >> metin. }
-                    Düğme oluştur Panodan Al: {
-                        "Yapıştır" >> metin.
-                        Fiil oluştur tıkla: { "pano isteği", "1" >> özel yaz. }
-                    }
-                }
-                Metin oluştur Cihaz Yardımı: { "Google ile kayıtlıysan web Ayarlar" >> metin. }
-                Metin oluştur Anahtar Yardımı: { "→ Cihazlarım anahtarını yapıştır." >> metin. }
-                Düğme oluştur Bağlanma: {
-                    "Bağlan" >> metin.
-                    Birincil >> rol.
-                    Fiil oluştur tıkla: {
-                        Sonuç: anahtarla giriş.
-                        Sonuç = 1 ise {
-                            "Canlı Olay Düğmesi" >> alanı aç.
-                            "sunucular" >> sayfayı çiz.
-                            "başlangıç isteği", "1" >> özel yaz.
-                        }
-                    }
-                }
-            }
-            Düğme oluştur Önizleme: {
-                "Önizleme Modu" >> metin.
+        372 >> yükselt.
+        12 >> boşluk.
+        Satır oluştur Giriş Seçenekleri: {
+            40 >> yükselt.
+            6 >> boşluk.
+            Düğme oluştur Hesap Sekmesi: {
+                "E-posta & Parola" >> metin.
+                Hayalet >> rol.
                 Fiil oluştur tıkla: {
-                    önizlemeyi başlat.
-                    "sunucular" >> sayfayı çiz.
+                    "Oturum Anahtarı" >> alanı temizle.
+                    "Cihaz Girişi" >> alanı kapat.
+                    "Hesap Girişi" >> alanı aç.
                 }
+            }
+            Düğme oluştur Cihaz Sekmesi: {
+                "Oturum Anahtarı" >> metin.
+                Hayalet >> rol.
+                Fiil oluştur tıkla: {
+                    "Hesap Parolası" >> alanı temizle.
+                    "Hesap Girişi" >> alanı kapat.
+                    "Cihaz Girişi" >> alanı aç.
+                }
+            }
+        }
+        Kart oluştur Hesap Girişi: {
+            176 >> yükselt.
+            8 >> boşluk.
+            Metin Girişi oluştur E Posta Adresi: { "E-posta adresi" >> metin. }
+            Şifre Girişi oluştur Hesap Parolası: { "Parola" >> metin. }
+            Düğme oluştur Hesapla Bağlan: {
+                "Giriş Yap" >> metin.
+                Birincil >> rol.
+                Fiil oluştur tıkla: {
+                    Giriş Sonucu: parolayla bağlan.
+                    Giriş Sonucu = 1 ise {
+                        "Canlı Olay Düğmesi" >> alanı aç.
+                        "sunucular" >> sayfayı çiz.
+                        "başlangıç isteği", "1" >> özel yaz.
+                    }
+                }
+            }
+        }
+        Kart oluştur Cihaz Girişi: {
+            208 >> yükselt.
+            8 >> boşluk.
+            kapat.
+            Metin oluştur Giriş Başlığı: { "Topluyo cihaz anahtarıyla bağlan" >> metin. }
+            Şifre Girişi oluştur Oturum Anahtarı: { "Oturum anahtarı" >> metin. }
+            Düğme oluştur Panodan Al: {
+                "Yapıştır" >> metin.
+                İkincil >> rol.
+                Fiil oluştur tıkla: { "pano isteği", "1" >> özel yaz. }
+            }
+            Düğme oluştur Bağlanma: {
+                "Bağlan" >> metin.
+                Birincil >> rol.
+                360 >> genişlet.
+                Fiil oluştur tıkla: {
+                    Sonuç: anahtarla giriş.
+                    Sonuç = 1 ise {
+                        "Canlı Olay Düğmesi" >> alanı aç.
+                        "sunucular" >> sayfayı çiz.
+                        "başlangıç isteği", "1" >> özel yaz.
+                    }
+                }
+            }
+        }
+        Düğme oluştur Önizleme: {
+            "Önizleme Modu" >> metin.
+            İkincil >> rol.
+            360 >> genişlet.
+            Fiil oluştur tıkla: {
+                önizlemeyi başlat.
+                "sunucular" >> sayfayı çiz.
             }
         }
     }
