@@ -70,6 +70,14 @@ static nui_status tap(nui_document *doc, const char *title)
 
 static void click(nui_document *doc, const char *title) { CHECK(tap(doc, title) == NUI_OK); }
 
+static void enter_text(nui_document *doc, const char *label, const char *text)
+{
+    click(doc, label);
+    CHECK(nui_document_input(doc, &(nui_input){
+        .action = NUI_TEXT_COMMIT, .text = text, .text_bytes = (uint32_t)strlen(text)
+    }) == NUI_OK);
+}
+
 static nui_document_package read_package(const char *path)
 {
     FILE *file = fopen(path, "rb");
@@ -308,6 +316,42 @@ int main(int argc, char **argv)
     CHECK(nui_document_input(doc, &(nui_input){.action = NUI_KEY_DOWN, .key = NUI_KEY_ENTER}) == NUI_OK);
     find_exact(doc, "deniz · DM testi");
     puts("PASS_LIVE_DM_HISTORY_AND_SEND");
+
+    click(doc, "<");
+    click(doc, "Oluştur +");
+    click(doc, "Sunucu Oluştur");
+    enter_text(doc, "Sunucu adı", "Yeni E2E Sunucusu");
+    click(doc, "Devam Et");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "başlangıç"));
+    click(doc, "Canlı");
+    click(doc, "Canlı");
+    puts("PASS_SERVER_CREATE_WITH_VERIFIED_V210_FORM");
+
+    click(doc, "Oluştur +");
+    click(doc, "Davet Bağlantısıyla Katıl");
+    enter_text(doc, "Topluyo davet bağlantısı", "https://topluyo.com/ornek-sunucu");
+    click(doc, "Devam Et");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "başlangıç"));
+    click(doc, "Canlı");
+    click(doc, "Canlı");
+    puts("PASS_INVITE_LINK_JOIN_WITH_GROUP_NICK");
+
+    click(doc, "Oluştur +");
+    click(doc, "Sohbet Başlat");
+    enter_text(doc, "Kullanıcı adı", "aylin");
+    click(doc, "Devam Et");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "giriş aşaması"), "kişi geçmişi"));
+    click(doc, "Canlı");
+    find_exact(doc, "aylin · DM geçmişi");
+    puts("PASS_DM_FORM_RESOLVES_REAL_USER_ID");
+
+    click(doc, "<");
+    click(doc, "Profil");
+    click(doc, "Profili Düzenle");
+    enter_text(doc, "Görünen ad", "Yeni Deniz");
+    click(doc, "Kaydet");
+    CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Profil güncellendi."));
+    puts("PASS_PROFILE_EDIT_USES_VERIFIED_V210_FORM");
 
     nui_document_close(doc);
     topluyo_host_destroy(&host);

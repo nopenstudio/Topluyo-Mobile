@@ -30,11 +30,7 @@ Pencere oluştur Topluyo: {
                 Aşama = "" ise {
                     Sohbet Açık: 0.
                     ("aktif ekran" >> özel oku) = "sohbet" ise { Sohbet Açık: 1. }
-                    Adet: Sohbet Açık >> canlı soketten çek.
-                    (Adet = 0) değil ise {
-                        Yeni Sayı: "okunmamış sayısı" >> özel oku.
-                        ("Canlı · " + Yeni Sayı + " yeni") >> bu'daki metin.
-                    }
+                    Sohbet Açık >> canlı soketten çek.
                 }
             }
         }

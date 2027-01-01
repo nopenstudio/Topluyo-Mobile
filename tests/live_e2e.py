@@ -53,6 +53,7 @@ class LiveMockServer(ThreadingHTTPServer):
         self.numeric_group_join_ok = False
         self.ws_authed = False
         self.ws_subscribed = False
+        self.forms = set()
         self.login = "success"
 
 
@@ -102,6 +103,7 @@ class LiveHandler(BaseHTTPRequestHandler):
             if route == "/!api/user/info":
                 value = {"id": 7, "name": "Deniz", "nick": "deniz", "image": "", "about_me": "Topluluk üyesi"}
                 if data.get("nick") == "aylin":
+                    self.server.forms.add("dm")
                     value = {"id": 4, "name": "Aylin", "nick": "aylin"}
             elif route == "/!api/group/list":
                 value = [
@@ -116,9 +118,21 @@ class LiveHandler(BaseHTTPRequestHandler):
             elif route == "/!api/group/popular":
                 value = [{"id": 99, "name": "Açık Kaynak Türkiye", "online": 142}]
             elif route == "/!api/group/join":
-                assert type(data["group_id"]) is int and data["group_id"] == 99
-                self.server.numeric_group_join_ok = True
+                if "group_nick" in data:
+                    assert data["group_nick"] == "ornek-sunucu"
+                    self.server.forms.add("invite")
+                else:
+                    assert type(data["group_id"]) is int and data["group_id"] == 99
+                    self.server.numeric_group_join_ok = True
                 value = 99
+            elif route == "/!api/group/add":
+                assert data.get("name") == "Yeni E2E Sunucusu" and isinstance(data.get("description"), str)
+                self.server.forms.add("create")
+                value = "yeni-e2e-sunucusu"
+            elif route == "/!api/user/set/profile":
+                assert data == {"name": "Yeni Deniz", "nick": "deniz", "about_me": "Topluluk üyesi", "image": ""}
+                self.server.forms.add("profile")
+                value = {"id": 7, "name": "Yeni Deniz", "nick": "deniz"}
             elif route == "/!api/channel/list":
                 assert type(data["group_id"]) is int and data["group_id"] in (42, 43)
                 value = [{"id": 123, "title": "geliştirme", "type": 1}] if data["group_id"] == 42 else [
@@ -285,6 +299,7 @@ def main():
                 assert res.returncode == 0, res.stdout + res.stderr + f"WS auth={srv.ws_authed} subscription={srv.ws_subscribed}"
                 print(res.stdout.strip(), flush=True)
             assert srv.numeric_channel_ok and srv.numeric_group_join_ok and srv.ws_authed and srv.ws_subscribed
+            assert srv.forms == {"create", "invite", "dm", "profile"}
             print("PASS FULL_LIVE_VULKAN_UI_E2E_ALL_6_SCREENS", flush=True)
         finally:
             srv.shutdown()
