@@ -342,9 +342,14 @@ static void visit_avatar(void *user, const nui_paint_item_v3 *paint)
     const uint32_t index = nui_slot(ui, paint->handle);
     if (!index) return;
     const nui_node *node = &ui->nodes[index];
-    const bool circle = !strcmp(node->label, "Topluyo Daire Görsel");
-    if (!circle && strcmp(node->label, "Topluyo Kare Görsel")) return;
-    const char *title = ui->nodes[node->parent].label;
+    static const char circular[] = "Topluyo Daire Görsel:";
+    static const char square[] = "Topluyo Kare Görsel:";
+    const bool circle = !strncmp(node->label, circular, sizeof(circular) - 1);
+    if (!circle && strncmp(node->label, square, sizeof(square) - 1)) return;
+    const char *id = node->label + (circle ? sizeof(circular) : sizeof(square)) - 1;
+    char target[32];
+    if (*id) snprintf(target, sizeof(target), "id:%.*s", 19, id);
+    const char *title = *id ? target : ui->nodes[node->parent].label;
     if (!*title || strpbrk(title, "\t\r\n")) return;
     const nui_rect b = paint->base.item.bounds, clip = paint->base.item.clip;
     if (clip.width <= 0 || clip.height <= 0) return;

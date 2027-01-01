@@ -256,6 +256,16 @@ int main(int argc, char **argv)
     CHECK(!lookup(doc, "Oluştur +"));
     capture_and_verify_idle(doc, &canvas, vk, out_dir, "topluyo-06-sohbet", &clock_ms);
 
+    click(doc, "<");
+    topluyo_host_set_kv(&host, "canlı mod", "1");
+    topluyo_host_set_kv(&host, "başlangıç veri",
+        "{\"status\":\"success\",\"data\":{\"0\":{\"status\":\"success\",\"data\":["
+        "{\"id\":42,\"name\":\"Aynı Ad\",\"online\":2},{\"id\":43,\"name\":\"Aynı Ad\",\"online\":3}]}}}");
+    click(doc, "Sunucular");
+    topluyo_style_page(doc, "sunucular", false);
+    CHECK(card_action(doc, "Aynı Ad", value) == TOPLUYO_ACTION_SERVER && !strcmp(value, "id:43"));
+    puts("PASS_EQUAL_DISPLAY_NAMES_USE_DISTINCT_SERVER_IDS");
+
     nui_vk_destroy(vk);
     canvas_close(&canvas);
     nui_document_close(doc);

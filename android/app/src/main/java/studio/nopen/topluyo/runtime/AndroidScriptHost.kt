@@ -58,10 +58,10 @@ internal class AndroidScriptHost(
     fun avatarUrls(): Map<String, String> {
         if (read("canlı mod") != "1") return emptyMap()
         return when (read("aktif ekran")) {
-            "sunucular" -> rows("başlangıç veri", 0).associate { it.optString("name") to it.optString("image") }
-            "keşfet" -> rows("başlangıç veri", 4).associate { it.optString("name") to it.optString("image") }
-            "dm" -> rows("başlangıç veri", 1).associate { it.optString("user_nick") to it.optString("user_image") }
-            "arkadaşlar" -> rows("başlangıç veri", 2).associate { it.optString("nick") to it.optString("image") }
+            "sunucular" -> rows("başlangıç veri", 0).associate { "id:${it.optLong("id")}" to it.optString("image") }
+            "keşfet" -> rows("başlangıç veri", 4).associate { "id:${it.optLong("id")}" to it.optString("image") }
+            "dm" -> rows("başlangıç veri", 1).associate { "id:${it.optLong("user_id")}" to it.optString("user_image") }
+            "arkadaşlar" -> rows("başlangıç veri", 2).associate { "id:${it.optLong("id")}" to it.optString("image") }
             "profil" -> {
                 val label = read("kullanıcı adı").ifBlank { read("kullanıcı takma") }
                 mapOf(label to read("kullanıcı görseli"))
@@ -86,21 +86,24 @@ internal class AndroidScriptHost(
         }
 
         val page = read("aktif ekran")
+        val id = title.removePrefix("id:").takeIf { title.startsWith("id:") }?.toLongOrNull() ?: 0
         val selected = when (action) {
-            1 -> rows("başlangıç veri", 4).singleOrNull { it.optString("name") == title }
-            2 -> rows("sunucu veri", 0).singleOrNull {
-                it.optString("title") == title.removePrefix("# ") && it.optInt("type", 1) == 1
-            }
-            4 -> rows("başlangıç veri", 0).singleOrNull { it.optString("name") == title }
+            1 -> rows("başlangıç veri", 4).singleOrNull { it.optLong("id") == id }
+            2 -> rows("sunucu veri", 0).singleOrNull { it.optLong("id") == id && it.optInt("type") == 1 }
+            4 -> rows("başlangıç veri", 0).singleOrNull { it.optLong("id") == id }
             5 -> {
                 if (page == "arkadaşlar") rows("başlangıç veri", 2).singleOrNull {
-                    it.optString("nick") == title && it.optInt("accept") == 1
-                } else rows("başlangıç veri", 1).singleOrNull { it.optString("user_nick") == title }
+                    it.optLong("id") == id && it.optInt("accept") == 1
+                } else rows("başlangıç veri", 1).singleOrNull { it.optLong("user_id") == id }
             }
             else -> null
         }
-        val id = selected?.optLong(if (action == 5 && page != "arkadaşlar") "user_id" else "id") ?: 0
-        if (id <= 0) {
+        val display = when {
+            action == 2 -> selected?.optString("title")
+            action == 5 -> selected?.optString(if (page == "arkadaşlar") "nick" else "user_nick")
+            else -> selected?.optString("name")
+        }
+        if (id <= 0 || display.isNullOrBlank()) {
             uiEvent?.invoke("kart durumu", "Hata: Seçilen kaydın kimliği doğrulanamadı.")
             return false
         }
@@ -108,14 +111,14 @@ internal class AndroidScriptHost(
         return when (action) {
             1 -> store("katılacak sunucu", id.toString())
             2 -> store("aktif kanal", id.toString()) &&
-                store("aktif kanal adı", title.removePrefix("# ")) &&
+                store("aktif kanal adı", display) &&
                 store("sohbet türü", "kanal") && store("sohbet dönüşü", page) &&
                 store("kanal veri", "") && store("giriş aşaması", "geçmiş") &&
                 store("kart hedefi", "sohbet")
             4 -> store("aktif sunucu", id.toString()) &&
-                store("aktif sunucu adı", title) && store("sunucu veri", "") &&
+                store("aktif sunucu adı", display) && store("sunucu veri", "") &&
                 store("giriş aşaması", "kanallar") && store("kart hedefi", "kanallar")
-            5 -> store("aktif kişi", id.toString()) && store("aktif kişi adı", title) &&
+            5 -> store("aktif kişi", id.toString()) && store("aktif kişi adı", display) &&
                 store("sohbet türü", "dm") && store("sohbet dönüşü", page) &&
                 store("kanal veri", "") && store("giriş aşaması", "kişi geçmişi") &&
                 store("kart hedefi", "sohbet")

@@ -153,7 +153,46 @@ Fiil oluştur başlangıcı sürdür: Yazı Aşama {
         Aşama = "kanallar" ise {
             Kimlik: ("aktif sunucu" >> özel oku) >> Metin'deki sayıya çevir.
             Sunucu: Ağ Kolu, Adres, Anahtar, Kimlik >> sunucu bilgileri.
-            Sunucu₁ = 200 ise { "sunucu veri", Sunucu₂ >> özel yaz. }
+            "sunucu oda sayısı", "—" >> özel yaz.
+            "sunucu çevrimiçi sayısı", "—" >> özel yaz.
+            Sunucu₁ = 200 ise {
+                "sunucu veri", Sunucu₂ >> özel yaz.
+                Kök: Sunucu₂ >> JSON'daki ayrıştır.
+                Kanal Sonucu: Kök, 0 >> toplu sonuç.
+                (Kanal Sonucu >> başarılı sonuç mu) = 1 ise {
+                    Kuyruk: (Kanal Sonucu, "data" >> JSON'daki alan) >> dizi kuyruğu. // @wire
+                    Oda: Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı.
+                    "sunucu oda sayısı", (Oda >> Metin'deki tamı yaz) >> özel yaz.
+                    (Oda = 0) değil ise {
+                        {
+                            Kalan: Kuyruk >> Koleksiyon'daki Kuyruk'taki çıkar.
+                            Kalan >> JSON'daki kapat.
+                            ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
+                        }
+                    }
+                    Kuyruk >> Koleksiyon'daki kapat.
+                }
+                Kanal Sonucu >> sonuç kapat.
+                Çevrimiçi Sonucu: Kök, 2 >> toplu sonuç.
+                (Çevrimiçi Sonucu >> başarılı sonuç mu) = 1 ise {
+                    Üyeler: Çevrimiçi Sonucu, "data", "" >> yazı alan. // @wire
+                    Kişi Sayısı: 0.
+                    Uzunluk: Üyeler >> Metin'deki uzunluk.
+                    (Uzunluk = 0) değil ise {
+                        Kişi Sayısı: 1.
+                        Konum: 0.
+                        {
+                            Harf: Üyeler, Konum, 1 >> Metin'deki parçala.
+                            Harf = "," ise { Kişi Sayısı: Kişi Sayısı + 1. }
+                            Konum: Konum + 1.
+                            (Konum = Uzunluk) değil ise tekrarla.
+                        }
+                    }
+                    "sunucu çevrimiçi sayısı", (Kişi Sayısı >> Metin'deki tamı yaz) >> özel yaz.
+                }
+                Çevrimiçi Sonucu >> sonuç kapat.
+                Kök >> JSON'daki kapat.
+            }
         }
         Aşama = "geçmiş" ise {
             Kimlik: ("aktif kanal" >> özel oku) >> Metin'deki sayıya çevir.
@@ -256,7 +295,8 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                             (Çevrimiçi = 0) değil ise {
                                 Satır: Ad + " · " + (Çevrimiçi >> Metin'deki tamı yaz) + " çevrimiçi".
                             }
-                            Alan Adı, Satır >> satır ekle.
+                            Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                            Alan Adı, Satır + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                             Eklenen: Eklenen + 1.
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
@@ -287,8 +327,10 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                             İleti Metni: Öğe, "message_text", "Yeni ileti yok" >> yazı alan. // @wire
                             Tarih: Öğe, "message_created_at", "" >> yazı alan. // @wire
                             Okunmamış: Öğe, "message_unread", 0 >> tam alan. // @wire
+                            Kimlik: Öğe, "user_id", 0 >> tam alan. // @wire
                             Alan Adı, Kişi + " · " + İleti Metni + " |@" + Tarih + "|" +
-                                     (Okunmamış >> Metin'deki tamı yaz) >> satır ekle.
+                                     (Okunmamış >> Metin'deki tamı yaz) + " |#" +
+                                     (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                             Eklenen: Eklenen + 1.
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
@@ -320,7 +362,8 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                                 Kişi: Öğe, "nick", "Arkadaş" >> yazı alan. // @wire
                                 Durum: "Çevrimdışı".
                                 (Öğe, "online", 0 >> tam alan) = 1 ise { Durum: "Çevrimiçi". } // @wire
-                                Alan Adı, Kişi + " · " + Durum >> satır ekle.
+                                Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                                Alan Adı, Kişi + " · " + Durum + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                                 Eklenen: Eklenen + 1.
                             }
                             Öğe >> JSON'daki kapat.
@@ -354,7 +397,8 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                             (Çevrimiçi = 0) değil ise {
                                 Satır: Ad + " · " + (Çevrimiçi >> Metin'deki tamı yaz) + " çevrimiçi".
                             }
-                            Alan Adı, Satır >> satır ekle.
+                            Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                            Alan Adı, Satır + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                             Eklenen: Eklenen + 1.
                             Öğe >> JSON'daki kapat.
                             ((Kuyruk >> Koleksiyon'daki Kuyruk'taki sayı) = 0) değil ise tekrarla.
@@ -385,7 +429,8 @@ Fiil oluştur canlı satırları yükle: Yazı Hedef Alan, Yazı Bölüm {
                         Tür: Öğe, "type", 1 >> tam alan. // @wire
                         (Ad = "") değil ise {
                             Tür = 1 ise {
-                                Alan Adı, "# " + Ad >> satır ekle.
+                                Kimlik: Öğe, "id", 0 >> tam alan. // @wire
+                                Alan Adı, "# " + Ad + " |#" + (Kimlik >> Metin'deki tamı yaz) >> satır ekle.
                                 Eklenen: Eklenen + 1.
                             }
                         }

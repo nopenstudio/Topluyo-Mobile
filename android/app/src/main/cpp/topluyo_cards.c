@@ -100,6 +100,24 @@ static void button(nui_context *ui, nui_handle parent, nui_rect box, const char 
 
 static bool is(const char *a, const char *b) { return strcmp(a, b) == 0; }
 
+static const char *row_id(const char *line)
+{
+    const char *last = strrchr(line, '#');
+    if (!last || last - line < 2 || last[-1] != '|' || last[-2] != ' ') return NULL;
+    const char *id = last + 1;
+    const size_t length = strspn(id, "0123456789");
+    return length && length <= 19 && id[0] != '0' && !id[length] ? id : NULL;
+}
+
+static void live_button(nui_context *ui, nui_handle parent, nui_rect box, const char *text,
+                        const char *action, const char *id, uint32_t variant)
+{
+    char target[NUI_ACCESS_LABEL_LIMIT + 1];
+    if (!id) return;
+    int bytes = snprintf(target, sizeof(target), "%s:%s", action, id);
+    if (bytes > 0 && (size_t)bytes < sizeof(target)) button(ui, parent, box, text, target, variant);
+}
+
 struct community { const char *name, *description; enum nui_path_icon glyph; const char *unread; };
 
 static const struct community communities[] = {
@@ -143,7 +161,7 @@ static void horizontal_words(nui_context *ui, nui_handle row, float width,
     }
 }
 
-static void metrics(nui_context *ui, nui_handle row, float width, bool profile)
+static void metrics(nui_context *ui, nui_handle row, float width, bool profile, char *live)
 {
     static const char *const server_values[] = {"1.248", "42", "7", "3"};
     static const char *const server_names[] = {"Üye", "Çevrimiçi", "Oda", "İstek"};
@@ -152,8 +170,14 @@ static void metrics(nui_context *ui, nui_handle row, float width, bool profile)
     const float cell = (width - 16) / 4;
     for (size_t i = 0; i < 4; ++i) {
         float x = 8 + cell * i;
-        label(ui, row, (nui_rect){x, 4, cell, 26},
-              profile ? profile_values[i] : server_values[i], 18, TEXT, true, true);
+        const char *number = profile ? profile_values[i] : server_values[i];
+        if (live) {
+            char *split = strchr(live, '|');
+            if (split) *split = '\0';
+            number = *live ? live : "—";
+            live = split ? split + 1 : live + strlen(live);
+        }
+        label(ui, row, (nui_rect){x, 4, cell, 26}, number, 18, TEXT, true, true);
         label(ui, row, (nui_rect){x, 31, cell, 18},
               profile ? profile_names[i] : server_names[i], 12, MUTED, false, true);
         if (i) panel(ui, row, (nui_rect){x, 8, 1, 36}, BORDER, 0, 0);
@@ -178,6 +202,7 @@ static void quick_access(nui_context *ui, nui_handle row, float width, bool prev
 {
     const char *people[] = {"Deniz", "Mert", "Zeynep", "Kerem", "Selin"};
     char titles[5][NUI_ACCESS_LABEL_LIMIT + 1] = {{0}};
+    const char *ids[5] = {0};
     size_t count = 5;
     if (!preview) {
         count = 0;
@@ -185,7 +210,9 @@ static void quick_access(nui_context *ui, nui_handle row, float width, bool prev
         for (uint32_t next = slot ? ui->nodes[slot].next : 0; next && count < 5; next = ui->nodes[next].next) {
             const char *raw = ui->nodes[next].text;
             const char *separator = strstr(raw, " · ");
-            if (!separator || separator == raw || separator - raw > NUI_ACCESS_LABEL_LIMIT) continue;
+            const char *id = row_id(raw);
+            if (!id || !separator || separator == raw || separator - raw > NUI_ACCESS_LABEL_LIMIT) continue;
+            ids[count] = id;
             memcpy(titles[count], raw, (size_t)(separator - raw));
             people[count] = titles[count];
             ++count;
@@ -203,7 +230,7 @@ static void quick_access(nui_context *ui, nui_handle row, float width, bool prev
         if (!preview) {
             const nui_handle target = panel(ui, row, (nui_rect){8 + cell * i, 24, cell, 60}, 0, 0, 0);
             nui_set_access_label(ui, target, people[i], (uint32_t)strlen(people[i]));
-            button(ui, target, (nui_rect){0, 0, cell, 60}, "", "DM Aç", NUI_GHOST);
+            live_button(ui, target, (nui_rect){0, 0, cell, 60}, "", "DM Aç", ids[i], NUI_GHOST);
         }
     }
 }
@@ -279,11 +306,13 @@ static void chat_message(nui_context *ui, nui_handle row, float width,
     label(ui, row, (nui_rect){x, y + 31, width - x - 10, 22}, body, 14, TEXT, false, false);
 }
 
-static void live_avatar(nui_context *ui, nui_handle panel, bool preview, bool circular)
+static void live_avatar(nui_context *ui, nui_handle panel, bool preview, bool circular, const char *id)
 {
     if (preview || !panel) return;
-    const char *name = circular ? "Topluyo Daire Görsel" : "Topluyo Kare Görsel";
-    nui_set_access_label(ui, panel, name, (uint32_t)strlen(name));
+    char name[NUI_ACCESS_LABEL_LIMIT + 1];
+    const int bytes = snprintf(name, sizeof(name), "%s:%s",
+                               circular ? "Topluyo Daire Görsel" : "Topluyo Kare Görsel", id ? id : "");
+    if (bytes > 0 && (size_t)bytes < sizeof(name)) nui_set_access_label(ui, panel, name, (uint32_t)bytes);
 }
 
 static void code_reaction(nui_context *ui, nui_handle row, float x, enum nui_path_icon glyph, const char *count)
@@ -297,6 +326,10 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
 {
     char source[NUI_TEXT_LIMIT + 1];
     memcpy(source, item->text, item->bytes + 1u);
+    const bool record = is(page, "sunucular") || is(page, "keşfet") || is(page, "dm") ||
+        is(page, "arkadaşlar") || is(page, "kanallar") || is(page, "sunucum") || is(page, "profil");
+    const char *id = !preview && record ? row_id(source) : NULL;
+    if (id) source[id - source - 3] = '\0';
     char *body = strstr(source, " · ");
     if (body) {
         *body = '\0';
@@ -317,7 +350,8 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
     const bool filters = is(title, "Tümü") && (dm || discover);
     const bool stats = is(page, "sunucum") && is(title, "Etkinlik (Son 24 Saat)") && preview;
     const bool server_metrics = is(page, "sunucum") && is(title, "1.248 Üye") && preview;
-    const bool profile_metrics = is(page, "profil") && is(title, "12 Topluluk") && preview;
+    const bool profile_metrics = is(page, "profil") && (preview ? is(title, "12 Topluluk") : is(title, "Profil Ölçümleri"));
+    const bool live_server_metrics = !preview && is(page, "sunucum") && is(title, "Sunucu Ölçümleri");
     const bool channel_list = is(page, "sunucum") && is(title, "Kanallar") && preview;
     const bool roles = is(page, "profil") && is(title, "Rozetler") && preview;
     const bool profile_summary = is(page, "profil") && body[0] == '@';
@@ -368,8 +402,8 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
         const char *const dm_filters[] = {"Tümü", "Okunmamış", "Sabitlenen"};
         const char *const discover_filters[] = {"Tümü", "Yazılım", "Oyun", "Siber Güvenlik", "Tasarım"};
         horizontal_words(ui, row, width, dm ? dm_filters : discover_filters, dm ? 3 : 5, true);
-    } else if (server_metrics || profile_metrics) {
-        metrics(ui, row, width, profile_metrics);
+    } else if (server_metrics || profile_metrics || live_server_metrics) {
+        metrics(ui, row, width, profile_metrics, preview ? NULL : body);
     } else if (channel_list) {
         channels(ui, row, width);
     } else if (roles) {
@@ -382,7 +416,7 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
     } else if (profile_summary) {
         nui_handle avatar = panel(ui, row, (nui_rect){14, 13, 50, 50}, 0x322348ff, BORDER, 12);
         icon(ui, avatar, (nui_rect){10, 10, 30, 30}, NUI_PATH_ICON_USER);
-        live_avatar(ui, avatar, preview, false);
+        live_avatar(ui, avatar, preview, false, NULL);
         panel(ui, row, (nui_rect){54, 52, 11, 11}, ONLINE, CANVAS, 6);
         label(ui, row, (nui_rect){78, 12, width - 92, 26}, title, 20, TEXT, true, false);
         label(ui, row, (nui_rect){78, 40, width - 92, 20}, body, 13, MUTED, false, false);
@@ -445,7 +479,7 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
             entry && entry->glyph == NUI_PATH_ICON_SMILE ? STRONG : ICON_BG, BORDER, dm || friends ? side * .5f : 10);
         icon(ui, avatar, (nui_rect){7, 7, side - 14, side - 14},
              entry ? entry->glyph : directory ? NUI_PATH_ICON_GRID : NUI_PATH_ICON_USER);
-        live_avatar(ui, avatar, preview, dm || friends);
+        live_avatar(ui, avatar, preview, dm || friends, id);
         if ((preview && (dm || friends)) || (friends && is(body, "Çevrimiçi")))
             panel(ui, row, (nui_rect){12 + side - 8, (height + side) * .5f - 9, 9, 9}, ONLINE, CANVAS, 4.5f);
         float x = side + 25;
@@ -469,17 +503,19 @@ static void row_card(nui_context *ui, nui_node *item, const char *page, float wi
             x += 13;
         }
         label(ui, row, (nui_rect){x, baseline, width - x - end, 18}, body, directory ? 12 : 13, MUTED, false, false);
-        if (discover)
+        if (discover && preview)
             button(ui, row, (nui_rect){width - 61, 18, 52, 26}, "Katıl", "Topluluğa Katıl", NUI_PRIMARY);
+        else if (discover && id)
+            live_button(ui, row, (nui_rect){width - 61, 18, 52, 26}, "Katıl", "Topluluğa Katıl", id, NUI_PRIMARY);
         else if (*badge)
             pill(ui, row, (nui_rect){width - 38, *time ? 31 : (height - 21) * .5f, 26, 21}, badge, STRONG, 0, TEXT);
         else if (directory) icon(ui, row, (nui_rect){width - 23, (height - 16) * .5f, 16, 16}, NUI_PATH_ICON_CHEVRON_RIGHT);
-        if (!preview && is(page, "sunucular") && *body)
-            button(ui, row, (nui_rect){0, 0, width, height}, "", "Sunucu Aç", NUI_GHOST);
-        if (!preview && (dm || friends) && *body)
-            button(ui, row, (nui_rect){0, 0, width, height}, "", "DM Aç", NUI_GHOST);
+        if (!preview && is(page, "sunucular"))
+            live_button(ui, row, (nui_rect){0, 0, width, height}, "", "Sunucu Aç", id, NUI_GHOST);
+        if (!preview && (dm || friends))
+            live_button(ui, row, (nui_rect){0, 0, width, height}, "", "DM Aç", id, NUI_GHOST);
     } else if ((is(page, "kanallar") || is(page, "sunucum")) && !strncmp(title, "# ", 2)) {
-        button(ui, row, (nui_rect){9, 4, width - 18, height - 8}, title, "Kanal Aç", NUI_GHOST);
+        live_button(ui, row, (nui_rect){9, 4, width - 18, height - 8}, title, "Kanal Aç", id, NUI_GHOST);
         icon(ui, row, (nui_rect){width - 26, (height - 14) * .5f, 14, 14}, NUI_PATH_ICON_CHEVRON_RIGHT);
     } else {
         label(ui, row, (nui_rect){13, 7, width - 26, 25}, title, 16, TEXT, true, false);
@@ -749,11 +785,23 @@ enum topluyo_card_action topluyo_card_tap(nui_document *document, float pixel_x,
         nui_rect clip = event->clip;
         if (x < clip.x || y < clip.y || x >= clip.x + clip.width || y >= clip.y + clip.height) continue;
         const uint32_t group = event->parent;
-        if (group && (is(event->label, "Topluluğa Katıl") ||
-                      is(event->label, "Sunucu Aç") || is(event->label, "DM Aç"))) {
+        static const struct {
+            const char *prefix;
+            enum topluyo_card_action action;
+        } targets[] = {
+            {"Topluluğa Katıl:", TOPLUYO_ACTION_JOIN}, {"Sunucu Aç:", TOPLUYO_ACTION_SERVER},
+            {"DM Aç:", TOPLUYO_ACTION_DM}, {"Kanal Aç:", TOPLUYO_ACTION_CHANNEL},
+        };
+        for (size_t ix = 0; ix < sizeof(targets) / sizeof(targets[0]); ++ix) {
+            const size_t length = strlen(targets[ix].prefix);
+            if (!strncmp(event->label, targets[ix].prefix, length)) {
+                const char *id = event->label + length;
+                snprintf(value, NUI_ACCESS_LABEL_LIMIT + 1, "id:%.*s", 19, id);
+                return targets[ix].action;
+            }
+        }
+        if (group && is(event->label, "Topluluğa Katıl")) {
             memcpy(value, ui->nodes[group].label, ui->nodes[group].label_bytes + 1);
-            if (is(event->label, "Sunucu Aç")) return TOPLUYO_ACTION_SERVER;
-            if (is(event->label, "DM Aç")) return TOPLUYO_ACTION_DM;
             return TOPLUYO_ACTION_JOIN;
         }
         if (is(event->label, "Kanal Aç") && event->bytes <= NUI_ACCESS_LABEL_LIMIT) {

@@ -26,3 +26,8 @@ Derleme, manifestteki paketlerle üretilen uygulama paketlerinin kümesini karş
 Android paketleyici ve C11 doğrulama betikleri aynı üretilen kitaplık listesini
 okur. `scripts/test-manifest.py`, metadata biçimini sabitlenmiş NopenScript proje
 komutuyla sınar. Vulkan belgesinin ürün derlemesini `scripts/build.py` yapar.
+
+Android, seçilen sunucu, kanal ve DM kartlarının eylemlerini sayısal sunucu
+kimliğine bağlar. Aynı görünen adı taşıyan topluluklar ayrı kayıtlardır.
+Uygulama ön plandayken ayrı bir iş parçacığı `/!direct` bağlantısını yönetir.
+Kanal değişiminde abonelik güncellenir ve gelen çerçeveler belge olay kuyruğuna aktarılır.

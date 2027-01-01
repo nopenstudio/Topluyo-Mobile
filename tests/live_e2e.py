@@ -141,7 +141,7 @@ class LiveHandler(BaseHTTPRequestHandler):
             elif route == "/!api/badge/list":
                 value = [{"id": 1, "name": "Kurucu"}]
             elif route == "/!api/group/online":
-                value = [{"id": 7, "nick": "deniz"}]
+                value = "7-123,8-0"
             elif route == "/!api/post/list":
                 value = [{"id": 500, "nick": "Kerem", "text": "İlk canlı gönderi"}]
             elif route == "/!api/message/get/user":

@@ -214,14 +214,14 @@ int main(int argc, char **argv)
     }
 
     /* 1. Sunucular (live /!api/group/list) */
-    find_exact(doc, "Nopen Canlı Sunucu · 88 çevrimiçi");
+    find_exact(doc, "Nopen Canlı Sunucu · 88 çevrimiçi |#42");
     puts("PASS LIVE_SCREEN_1_SUNUCULAR");
 
     /* 2. DM + Arkadaşlar (live /!api/message/list/user + /!api/user/friends) */
     click(doc, "DM");
-    find_exact(doc, "Aylin · Canlı DM ulaştı! |@|0");
+    find_exact(doc, "Aylin · Canlı DM ulaştı! |@|0 |#4");
     click(doc, "Arkadaşlar (1)");
-    find_exact(doc, "Mert · Çevrimiçi");
+    find_exact(doc, "Mert · Çevrimiçi |#5");
     puts("PASS LIVE_SCREEN_2_DM_AND_FRIENDS");
 
     /* 3. Sunucum (live active server + honest UNVERIFIED_IN_V210 secondary) */
@@ -229,7 +229,8 @@ int main(int argc, char **argv)
     click(doc, "Sunucum");
     find_exact(doc, "Nopen Canlı Sunucu · 11 üye · 2 istek");
     click(doc, "Canlı");
-    find_exact(doc, "# geliştirme");
+    find_exact(doc, "# geliştirme |#123");
+    find_exact(doc, "Sunucu Ölçümleri · 11|2|1|2");
     find_exact(doc, "Etkinlik (Son 24 Saat) · Henüz veri yok");
     puts("PASS LIVE_SCREEN_3_SUNUCUM_AND_UNVERIFIED_V210");
 
@@ -240,7 +241,7 @@ int main(int argc, char **argv)
 
     /* 5. Keşfet (live /!api/group/popular) */
     click(doc, "Keşfet");
-    find_exact(doc, "Açık Kaynak Türkiye · 142 çevrimiçi");
+    find_exact(doc, "Açık Kaynak Türkiye · 142 çevrimiçi |#99");
     topluyo_host_set_kv(&host, "katılacak sunucu", "99");
     click(doc, "Canlı");
     CHECK(!strcmp(topluyo_host_get_kv(&host, "kart durumu"), "Topluluğa katılma isteği kabul edildi."));
@@ -254,7 +255,7 @@ int main(int argc, char **argv)
     topluyo_host_set_kv(&host, "kart hedefi", "kanallar");
     topluyo_host_set_kv(&host, "giriş aşaması", "kanallar");
     click(doc, "Canlı");
-    find_exact(doc, "# genel");
+    find_exact(doc, "# genel |#124");
     puts("PASS_SELECTED_LIVE_SERVER_LOADS_ITS_OWN_CHANNELS");
     topluyo_host_set_kv(&host, "aktif sunucu", "42");
     topluyo_host_set_kv(&host, "aktif sunucu adı", "Nopen Canlı Sunucu");

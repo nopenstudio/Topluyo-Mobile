@@ -16,6 +16,13 @@ Fiil oluştur sunucumu göster: {
             Üye: "sahip üye sayısı" >> özel oku.
             İstek: "sahip istek sayısı" >> özel oku.
             "Ekran İçeriği", Ad + " · " + Üye + " üye · " + İstek + " istek" >> satır ekle.
+            Oda: "—".
+            Çevrimiçi: "—".
+            ("aktif sunucu" >> özel oku) = Kimlik ise {
+                Oda: "sunucu oda sayısı" >> özel oku.
+                Çevrimiçi: "sunucu çevrimiçi sayısı" >> özel oku.
+            }
+            "Ekran İçeriği", "Sunucu Ölçümleri · " + Üye + "|" + Çevrimiçi + "|" + Oda + "|" + İstek >> satır ekle.
             "Ekran İçeriği", "Kanallar" >> satır ekle.
             ("aktif sunucu" >> özel oku) = Kimlik ise {
                 "Ekran İçeriği", "kanallar" >> canlı satırları yükle.

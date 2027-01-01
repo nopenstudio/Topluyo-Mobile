@@ -16,7 +16,7 @@ Fiil oluştur profili göster: {
         Arkadaş: "arkadaş sayısı" >> özel oku.
         Topluluk = "" ise { Topluluk: "0". }
         Arkadaş = "" ise { Arkadaş: "0". }
-        "Ekran İçeriği", "İstatistikler · " + Topluluk + " topluluk · " + Arkadaş + " arkadaş" >> satır ekle.
+        "Ekran İçeriği", "Profil Ölçümleri · " + Topluluk + "|" + Arkadaş + "|—|—" >> satır ekle.
         "Ekran İçeriği", "Bağlı Topluluklar" >> satır ekle.
         "Ekran İçeriği", "sunucular" >> canlı satırları yükle.
     }
